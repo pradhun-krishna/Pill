@@ -626,6 +626,7 @@ public partial class NotchWindow : Window
     {
         IntPtr menu = NativeMethods.CreatePopupMenu();
         NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, 1, "Open Settings…");
+        NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, 6, "Welcome Guide…");
         NativeMethods.AppendMenu(menu, NativeMethods.MF_SEPARATOR, 0, null);
         NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING | (_isPinned ? NativeMethods.MF_CHECKED : 0), 2, "Pin Notch Open");
         NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING | (_settings.Shape == NotchShape.Island ? NativeMethods.MF_CHECKED : 0), 3, "Floating Island Mode");
@@ -641,6 +642,7 @@ public partial class NotchWindow : Window
         switch (cmd)
         {
             case 1: OpenSettingsWindow(); break;
+            case 6: OpenOnboardingWindow(); break;
             case 2: _isPinned = !_isPinned; UpdatePinUi(); UpdateTargets(); break;
             case 3: _settings.Shape = _settings.Shape == NotchShape.Notch ? NotchShape.Island : NotchShape.Notch; _settings.Save(); ApplyAllSettingsLive(); break;
             case 4: _settings.SlimOnFullscreenOrMaximized = !_settings.SlimOnFullscreenOrMaximized; _settings.Save(); ApplyAllSettingsLive(); break;

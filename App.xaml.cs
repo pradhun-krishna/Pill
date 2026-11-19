@@ -1,7 +1,9 @@
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using NotchWin.Core;
 using NotchWin.UI;
 
 namespace NotchWin;
@@ -12,6 +14,19 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        bool showGuideOnly = e.Args.Any(a => a.Equals("--guide", StringComparison.OrdinalIgnoreCase) || a.Equals("--onboarding", StringComparison.OrdinalIgnoreCase));
+        if (showGuideOnly)
+        {
+            DispatcherUnhandledException += OnUnhandledException;
+            base.OnStartup(e);
+            var settings = AppSettings.Load();
+            var guide = new OnboardingWindow(settings);
+            guide.Closed += (_, _) => Shutdown();
+            guide.Show();
+            guide.Activate();
+            return;
+        }
+
         _singleInstance = new Mutex(true, "Local\\Pill_SingleInstance_v1", out bool createdNew);
         if (!createdNew)
         {
