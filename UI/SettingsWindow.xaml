@@ -278,7 +278,7 @@
                                 </Grid>
                             </Button>
 
-                            <UniformGrid Columns="3" Rows="2" Margin="0,0,0,18">
+                            <UniformGrid Columns="3" Margin="0,0,0,18">
                                 <Button x:Name="SwatchLiquid" Style="{StaticResource CardBtn}" Margin="0,0,8,8" Padding="11,10" Click="Theme_Click" Tag="LiquidGlass">
                                     <StackPanel Orientation="Horizontal">
                                         <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,9,0" BorderBrush="#55FFFFFF" BorderThickness="1">
@@ -299,22 +299,70 @@
                                         <TextBlock Text="Graphite" FontSize="11.5" FontWeight="SemiBold" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="SwatchMidnight" Style="{StaticResource CardBtn}" Margin="0,0,8,0" Padding="11,10" Click="Theme_Click" Tag="Midnight">
+                                <Button x:Name="SwatchMidnight" Style="{StaticResource CardBtn}" Margin="0,0,8,8" Padding="11,10" Click="Theme_Click" Tag="Midnight">
                                     <StackPanel Orientation="Horizontal">
                                         <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,9,0" Background="#0D1628" BorderBrush="#406EA8FF" BorderThickness="1"/>
                                         <TextBlock Text="Midnight" FontSize="11.5" FontWeight="SemiBold" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="SwatchCandy" Style="{StaticResource CardBtn}" Margin="0,0,8,0" Padding="11,10" Click="Theme_Click" Tag="CandyRose">
+                                <Button x:Name="SwatchCandy" Style="{StaticResource CardBtn}" Margin="0,0,8,8" Padding="11,10" Click="Theme_Click" Tag="CandyRose">
                                     <StackPanel Orientation="Horizontal">
                                         <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,9,0" Background="#241524" BorderBrush="#45FF85C0" BorderThickness="1"/>
                                         <TextBlock Text="Velvet Rose" FontSize="11.5" FontWeight="SemiBold" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="SwatchFrost" Style="{StaticResource CardBtn}" Padding="11,10" Click="Theme_Click" Tag="Frost">
+                                <Button x:Name="SwatchFrost" Style="{StaticResource CardBtn}" Margin="0,0,0,8" Padding="11,10" Click="Theme_Click" Tag="Frost">
                                     <StackPanel Orientation="Horizontal">
                                         <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,9,0" Background="#F0F2F7" BorderBrush="#30000000" BorderThickness="1"/>
                                         <TextBlock Text="Frost Light" FontSize="11.5" FontWeight="SemiBold" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="SwatchSweetheart" Style="{StaticResource CardBtn}" Margin="0,0,8,8" Padding="11,10" Click="Theme_Click" Tag="Sweetheart">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,9,0" Background="#2B1425" BorderBrush="#80FF6EA4" BorderThickness="1">
+                                            <Path Width="11" Height="10" Stretch="Uniform" Fill="#FF6EA4" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Data="M 12,21.35 l -1.45,-1.32 C 5.4,15.36 2,12.28 2,8.5 C 2,5.42 4.42,3 7.5,3 c 1.74,0 3.41,0.81 4.5,2.09 C 13.09,3.81 14.76,3 16.5,3 C 19.58,3 22,5.42 22,8.5 c 0,3.78 -3.4,6.86 -8.55,11.54 L 12,21.35 Z"/>
+                                        </Border>
+                                        <TextBlock Text="Sweetheart" FontSize="11.5" FontWeight="SemiBold" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="SwatchCyberpunk" Style="{StaticResource CardBtn}" Margin="0,0,8,8" Padding="11,10" Click="Theme_Click" Tag="Cyberpunk">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,9,0" BorderBrush="#CC00F0FF" BorderThickness="1">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#0E0B18" Offset="0"/>
+                                                    <GradientStop Color="#FF0055" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <TextBlock Text="Cyberpunk" FontSize="11.5" FontWeight="SemiBold" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="SwatchAurora" Style="{StaticResource CardBtn}" Margin="0,0,0,8" Padding="11,10" Click="Theme_Click" Tag="EmeraldAurora">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,9,0" BorderBrush="#B000FFA3" BorderThickness="1">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#081A14" Offset="0"/>
+                                                    <GradientStop Color="#00FFA3" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <TextBlock Text="Aurora Mint" FontSize="11.5" FontWeight="SemiBold" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="SwatchSunset" Style="{StaticResource CardBtn}" Margin="0,0,8,0" Padding="11,10" Click="Theme_Click" Tag="SunsetMirage">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="22" Height="22" CornerRadius="7" Margin="0,0,9,0" BorderBrush="#FFA347" BorderThickness="1">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#2A142F" Offset="0"/>
+                                                    <GradientStop Color="#FFA347" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <TextBlock Text="Sunset Dusk" FontSize="11.5" FontWeight="SemiBold" Foreground="#F0FFFFFF" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
                             </UniformGrid>

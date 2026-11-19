@@ -768,7 +768,12 @@ public partial class NotchWindow : Window
         }
         else if (IsSlim)
         {
-            _wSpring.SetTarget(138); _hSpring.SetTarget(_settings.SlimBarHeight); _ySpring.SetTarget(island ? 3 : 0); _rSpring.SetTarget(4); _earSpring.SetTarget(0); _expandOpacity.SetTarget(0);
+            _wSpring.SetTarget(132);
+            _hSpring.SetTarget(_settings.SlimBarHeight > 0 ? _settings.SlimBarHeight : 5);
+            _ySpring.SetTarget(0); // STRICTLY 0: sticks flush to the top bezel (no floating gap/offset)
+            _rSpring.SetTarget(5); // gentle bottom rounded corners hanging down from the bezel
+            _earSpring.SetTarget(0);
+            _expandOpacity.SetTarget(0);
         }
         else
         {
@@ -799,7 +804,18 @@ public partial class NotchWindow : Window
         double r = Math.Min(_rSpring.Value, Math.Min(w / 2.0, h / 2.0)), ear = Math.Max(0, _earSpring.Value);
         double exp = Math.Clamp(_expandOpacity.Value, 0, 1);
 
-        bool island = _settings.Shape == NotchShape.Island || y > 1.0;
+        bool showSlim = (h < 14 || IsSlim) && exp < 0.08;
+        bool island;
+        if (showSlim)
+        {
+            y = 0; // Strictly flush against the top edge / bezel
+            island = false; // Top corners flush (flat), bottom corners gently rounded
+        }
+        else
+        {
+            island = _settings.Shape == NotchShape.Island || y > 1.0;
+        }
+
         var (fillGeo, borderGeo) = BuildShellGeometry(CanvasCenterX, y, w, h, r, island ? 0 : ear, island);
         ShellOuterHalo.Data = borderGeo; ShellFill.Data = fillGeo; ShellGlow.Data = fillGeo; ShellSheen.Data = fillGeo; ShellBorder.Data = borderGeo;
 
@@ -808,7 +824,6 @@ public partial class NotchWindow : Window
         ContentHost.Width = w; ContentHost.Height = h;
         ContentHost.Clip = BuildContentClip(w, h, r, island);
 
-        bool showSlim = h < 14 && exp < 0.08;
         bool showGame = !showSlim && ShowGameStrip && exp < 0.08;
         SlimLayer.Visibility = showSlim ? Visibility.Visible : Visibility.Collapsed;
         GameStripLayer.Visibility = showGame ? Visibility.Visible : Visibility.Collapsed;
@@ -2215,11 +2230,50 @@ public partial class NotchWindow : Window
     // ── Themes & Visual Styling ─────────────────────────────────────────────
 
     private bool IsLight => _settings.Theme == NotchTheme.Frost;
-    private SolidColorBrush GetPrimaryBrush() => new(IsLight ? Color.FromRgb(0x11, 0x12, 0x16) : Color.FromArgb(0xF6, 0xFF, 0xFF, 0xFF));
-    private SolidColorBrush GetSecondaryBrush() => new(IsLight ? Color.FromArgb(0x96, 0x11, 0x12, 0x16) : Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF));
-    private SolidColorBrush GetSubtleSurfaceBrush() => new(IsLight ? Color.FromArgb(0x14, 0x00, 0x00, 0x00) : Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
-    private Brush GetCardSurfaceBrush() => (Brush)FindResource(IsLight ? "FrostFaceLight" : "FrostFaceDark");
-    private Brush GetCardBorderBrush() => (Brush)FindResource(IsLight ? "FrostRimLight" : "FrostRimDark");
+    private SolidColorBrush GetPrimaryBrush() => _settings.Theme switch
+    {
+        NotchTheme.Frost => new SolidColorBrush(Color.FromRgb(0x11, 0x12, 0x16)),
+        NotchTheme.Sweetheart => new SolidColorBrush(Color.FromArgb(0xFA, 0xFF, 0xEE, 0xF5)),
+        NotchTheme.SunsetMirage => new SolidColorBrush(Color.FromArgb(0xFA, 0xFF, 0xF6, 0xEE)),
+        NotchTheme.EmeraldAurora => new SolidColorBrush(Color.FromArgb(0xF8, 0xFA, 0xFF, 0xFD)),
+        _ => new SolidColorBrush(Color.FromArgb(0xF6, 0xFF, 0xFF, 0xFF))
+    };
+    private SolidColorBrush GetSecondaryBrush() => _settings.Theme switch
+    {
+        NotchTheme.Frost => new SolidColorBrush(Color.FromArgb(0x96, 0x11, 0x12, 0x16)),
+        NotchTheme.Sweetheart => new SolidColorBrush(Color.FromArgb(0xC5, 0xFF, 0x94, 0xC2)),
+        NotchTheme.Cyberpunk => new SolidColorBrush(Color.FromArgb(0xBF, 0x00, 0xF0, 0xFF)),
+        NotchTheme.EmeraldAurora => new SolidColorBrush(Color.FromArgb(0xBC, 0x7E, 0xF5, 0xC4)),
+        NotchTheme.SunsetMirage => new SolidColorBrush(Color.FromArgb(0xC5, 0xFF, 0xB8, 0x85)),
+        _ => new SolidColorBrush(Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF))
+    };
+    private SolidColorBrush GetSubtleSurfaceBrush() => _settings.Theme switch
+    {
+        NotchTheme.Frost => new SolidColorBrush(Color.FromArgb(0x14, 0x00, 0x00, 0x00)),
+        NotchTheme.Sweetheart => new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0x6E, 0xA4)),
+        NotchTheme.Cyberpunk => new SolidColorBrush(Color.FromArgb(0x22, 0x00, 0xF0, 0xFF)),
+        NotchTheme.EmeraldAurora => new SolidColorBrush(Color.FromArgb(0x22, 0x00, 0xFF, 0xA3)),
+        NotchTheme.SunsetMirage => new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xA3, 0x47)),
+        _ => new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF))
+    };
+    private Brush GetCardSurfaceBrush() => _settings.Theme switch
+    {
+        NotchTheme.Frost => (Brush)FindResource("FrostFaceLight"),
+        NotchTheme.Sweetheart => new SolidColorBrush(Color.FromArgb(0x28, 0x36, 0x16, 0x2A)),
+        NotchTheme.Cyberpunk => new SolidColorBrush(Color.FromArgb(0x28, 0x10, 0x0C, 0x1A)),
+        NotchTheme.EmeraldAurora => new SolidColorBrush(Color.FromArgb(0x25, 0x08, 0x1C, 0x15)),
+        NotchTheme.SunsetMirage => new SolidColorBrush(Color.FromArgb(0x28, 0x2C, 0x13, 0x29)),
+        _ => (Brush)FindResource("FrostFaceDark")
+    };
+    private Brush GetCardBorderBrush() => _settings.Theme switch
+    {
+        NotchTheme.Frost => (Brush)FindResource("FrostRimLight"),
+        NotchTheme.Sweetheart => new SolidColorBrush(Color.FromArgb(0x35, 0xFF, 0x70, 0xA5)),
+        NotchTheme.Cyberpunk => new SolidColorBrush(Color.FromArgb(0x35, 0x00, 0xF0, 0xFF)),
+        NotchTheme.EmeraldAurora => new SolidColorBrush(Color.FromArgb(0x30, 0x00, 0xFF, 0xA3)),
+        NotchTheme.SunsetMirage => new SolidColorBrush(Color.FromArgb(0x32, 0xFF, 0xA3, 0x47)),
+        _ => (Brush)FindResource("FrostRimDark")
+    };
 
     private void ApplyTheme()
     {
@@ -2249,6 +2303,26 @@ public partial class NotchWindow : Window
             case NotchTheme.CandyRose:
                 var rose = new LinearGradientBrush(Color.FromArgb(0xEC, 0x28, 0x16, 0x28), Color.FromArgb(0xF4, 0x14, 0x0C, 0x16), 90); rose.Freeze();
                 ShellFill.Fill = rose; ShellBorder.Stroke = new SolidColorBrush(Color.FromArgb(0x3E, 0xFF, 0x9E, 0xCF)); ShellSheen.Opacity = 0.6;
+                break;
+            case NotchTheme.Sweetheart:
+                var swFill = new LinearGradientBrush(Color.FromArgb(0xEA, 0x2E, 0x14, 0x25), Color.FromArgb(0xF6, 0x18, 0x0A, 0x16), 90); swFill.Freeze();
+                var swRim = new LinearGradientBrush(Color.FromArgb(0xAA, 0xFF, 0x6E, 0xA4), Color.FromArgb(0x45, 0xFF, 0x33, 0x77), 90); swRim.Freeze();
+                ShellFill.Fill = swFill; ShellBorder.Stroke = swRim; ShellSheen.Opacity = 0.85;
+                break;
+            case NotchTheme.Cyberpunk:
+                var cyFill = new LinearGradientBrush(Color.FromArgb(0xEC, 0x0E, 0x0B, 0x18), Color.FromArgb(0xF6, 0x05, 0x04, 0x0A), 90); cyFill.Freeze();
+                var cyRim = new LinearGradientBrush(Color.FromArgb(0xCC, 0x00, 0xF0, 0xFF), Color.FromArgb(0x65, 0xFF, 0x00, 0x55), 90); cyRim.Freeze();
+                ShellFill.Fill = cyFill; ShellBorder.Stroke = cyRim; ShellSheen.Opacity = 0.70;
+                break;
+            case NotchTheme.EmeraldAurora:
+                var auFill = new LinearGradientBrush(Color.FromArgb(0xEB, 0x08, 0x19, 0x14), Color.FromArgb(0xF5, 0x03, 0x0C, 0x08), 90); auFill.Freeze();
+                var auRim = new LinearGradientBrush(Color.FromArgb(0xAA, 0x00, 0xFF, 0xA3), Color.FromArgb(0x40, 0x00, 0xC8, 0x75), 90); auRim.Freeze();
+                ShellFill.Fill = auFill; ShellBorder.Stroke = auRim; ShellSheen.Opacity = 0.75;
+                break;
+            case NotchTheme.SunsetMirage:
+                var suFill = new LinearGradientBrush(Color.FromArgb(0xEB, 0x2A, 0x14, 0x2F), Color.FromArgb(0xF5, 0x1A, 0x0C, 0x18), 90); suFill.Freeze();
+                var suRim = new LinearGradientBrush(Color.FromArgb(0xAA, 0xFF, 0xA3, 0x47), Color.FromArgb(0x45, 0xFF, 0x5E, 0x62), 90); suRim.Freeze();
+                ShellFill.Fill = suFill; ShellBorder.Stroke = suRim; ShellSheen.Opacity = 0.80;
                 break;
             case NotchTheme.Frost:
                 var frost = new LinearGradientBrush(Color.FromArgb(0xF0, 0xF7, 0xF8, 0xFC), Color.FromArgb(0xF6, 0xEA, 0xED, 0xF4), 90); frost.Freeze();
@@ -2311,7 +2385,28 @@ public partial class NotchWindow : Window
         foreach (var s in new[] { WifiStateLbl, BtStateLbl, CtrlMicLbl, CtrlFocusState, CtrlMuteState, CtrlStatusLbl }) s.Foreground = secondary;
 
         ClipClearLbl.Foreground = secondary; ClipEmptyLbl.Foreground = secondary;
-        SlimPill.Background = new SolidColorBrush(IsLight ? Color.FromArgb(0x58, 0x11, 0x12, 0x16) : Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF));
+        CollapsedHeartIcon.Visibility = _settings.Theme == NotchTheme.Sweetheart ? Visibility.Visible : Visibility.Collapsed;
+
+        var eqBrush = _settings.Theme switch
+        {
+            NotchTheme.Sweetheart => new SolidColorBrush(Color.FromRgb(0xFF, 0x6E, 0xA4)),
+            NotchTheme.Cyberpunk => new SolidColorBrush(Color.FromRgb(0x00, 0xF0, 0xFF)),
+            NotchTheme.EmeraldAurora => new SolidColorBrush(Color.FromRgb(0x00, 0xFF, 0xA3)),
+            NotchTheme.SunsetMirage => new SolidColorBrush(Color.FromRgb(0xFF, 0xA3, 0x47)),
+            NotchTheme.CandyRose => new SolidColorBrush(Color.FromRgb(0xFF, 0x85, 0xC0)),
+            _ => (Brush)new SolidColorBrush(IsLight ? Color.FromArgb(0xD0, 0x11, 0x12, 0x16) : Color.FromArgb(0xE0, 0xFF, 0xFF, 0xFF))
+        };
+        EqBar1.Background = eqBrush; EqBar2.Background = eqBrush; EqBar3.Background = eqBrush; EqBar4.Background = eqBrush; EqBar5.Background = eqBrush;
+
+        SlimPill.Background = _settings.Theme switch
+        {
+            NotchTheme.Sweetheart => new SolidColorBrush(Color.FromArgb(0x90, 0xFF, 0x6B, 0xA2)),
+            NotchTheme.Cyberpunk => new SolidColorBrush(Color.FromArgb(0xA0, 0x00, 0xF0, 0xFF)),
+            NotchTheme.EmeraldAurora => new SolidColorBrush(Color.FromArgb(0x95, 0x00, 0xFF, 0xA3)),
+            NotchTheme.SunsetMirage => new SolidColorBrush(Color.FromArgb(0x90, 0xFF, 0xA3, 0x47)),
+            NotchTheme.Frost => new SolidColorBrush(Color.FromArgb(0x58, 0x11, 0x12, 0x16)),
+            _ => new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF))
+        };
 
         UpdateTabUi(animate: false);
         UpdateLyricsBtnStyle();

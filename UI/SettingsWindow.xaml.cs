@@ -146,6 +146,10 @@ public partial class SettingsWindow : Window
         StyleSelectionCard(SwatchMidnight, _settings.Theme == NotchTheme.Midnight);
         StyleSelectionCard(SwatchCandy, _settings.Theme == NotchTheme.CandyRose);
         StyleSelectionCard(SwatchFrost, _settings.Theme == NotchTheme.Frost);
+        StyleSelectionCard(SwatchSweetheart, _settings.Theme == NotchTheme.Sweetheart);
+        StyleSelectionCard(SwatchCyberpunk, _settings.Theme == NotchTheme.Cyberpunk);
+        StyleSelectionCard(SwatchAurora, _settings.Theme == NotchTheme.EmeraldAurora);
+        StyleSelectionCard(SwatchSunset, _settings.Theme == NotchTheme.SunsetMirage);
     }
 
     private void HighlightRestingFaces()

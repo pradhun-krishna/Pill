@@ -61,7 +61,7 @@
 
             <!-- 1. SLIM LINE LAYER (fullscreen / maximized apps -> tabs 100% clear) -->
             <Grid x:Name="SlimLayer" Visibility="Collapsed" IsHitTestVisible="False">
-                <Border x:Name="SlimPill" Width="38" Height="2" CornerRadius="1" Background="#66FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border x:Name="SlimPill" Width="36" Height="2" CornerRadius="1" Background="#55FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
 
             <!-- 1B. GAME STRIP LAYER (optional CPU / RAM strip in true fullscreen) -->
@@ -91,6 +91,8 @@
                     <StackPanel x:Name="CollapsedLeftIdle" Orientation="Horizontal" VerticalAlignment="Center" Margin="3,0,0,0">
                         <TextBlock x:Name="CollapsedClockLeft" Text="3:15" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="12.5" FontWeight="SemiBold" Foreground="#F6FFFFFF" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
                         <TextBlock x:Name="CollapsedClockMeridiem" Text="PM" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="9.5" FontWeight="SemiBold" Foreground="#88FFFFFF" Margin="3,1.5,0,0" VerticalAlignment="Center"/>
+                        <Path x:Name="CollapsedHeartIcon" Width="9.5" Height="9" Stretch="Uniform" Fill="#FF6EA4" Margin="5,1.5,0,0" VerticalAlignment="Center" Visibility="Collapsed"
+                              Data="M 12,21.35 l -1.45,-1.32 C 5.4,15.36 2,12.28 2,8.5 C 2,5.42 4.42,3 7.5,3 c 1.74,0 3.41,0.81 4.5,2.09 C 13.09,3.81 14.76,3 16.5,3 C 19.58,3 22,5.42 22,8.5 c 0,3.78 -3.4,6.86 -8.55,11.54 L 12,21.35 Z"/>
                     </StackPanel>
 
                     <!-- Focus Countdown Capsule -->

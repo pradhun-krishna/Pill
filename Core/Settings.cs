@@ -17,7 +17,11 @@ public enum NotchTheme
     Graphite,
     Midnight,
     CandyRose,
-    Frost
+    Frost,
+    Sweetheart,
+    Cyberpunk,
+    EmeraldAurora,
+    SunsetMirage
 }
 
 public enum RestingFace

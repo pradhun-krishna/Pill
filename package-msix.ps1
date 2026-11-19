@@ -13,7 +13,7 @@ $distDir = Join-Path $root 'dist'
 if (-not (Test-Path $cfgPath)) {
     throw "Missing store-config.json at $cfgPath"
 }
-$cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
+$cfg = [System.IO.File]::ReadAllText($cfgPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
 
 # 1. Locate .NET 8 SDK
 $dotnet = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet\dotnet.exe'
@@ -86,9 +86,9 @@ foreach ($lang in @('cs','de','es','fr','it','ja','ko','pl','pt-BR','ru','tr','z
 $assetsOut = Join-Path $stageDir 'Assets'
 New-Item -ItemType Directory -Force -Path $assetsOut | Out-Null
 Copy-Item (Join-Path $root 'Package\Assets\*.png') $assetsOut -Force
-Remove-Item (Join-Path $assetsOut 'StoreListing_300x300.png') -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $assetsOut 'StoreListing_*.png') -Force -ErrorAction SilentlyContinue
 
-$manifestTpl = Get-Content (Join-Path $root 'Package\AppxManifest.xml') -Raw
+$manifestTpl = [System.IO.File]::ReadAllText((Join-Path $root 'Package\AppxManifest.xml'), [System.Text.Encoding]::UTF8)
 $manifestXml = $manifestTpl `
     -replace '__DISPLAY_NAME__', $cfg.DisplayName `
     -replace '__PACKAGE_NAME__', $cfg.PackageName `
