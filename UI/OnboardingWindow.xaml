@@ -141,8 +141,8 @@
                         <UniformGrid Columns="3" Margin="0,0,0,0">
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#2430D158" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="⚡" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#1830D158" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="13" Height="13"><Path Data="M13 2L3 14h9l-1 8 10-12h-9l1-8Z" Stroke="#30D158" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="Zero Bloat" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="Native C# &amp; .NET 8. Consumes ~10 MB RAM and 0% CPU at idle." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -151,8 +151,8 @@
 
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#240A84FF" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="🪟" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#180A84FF" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="13" Height="13"><Path Data="M3 5h18v12H3V5Zm0 2h18" Stroke="#0A84FF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="Bezel Seamed" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="Sits flush against the physical top bezel, blending right into your screen." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -161,8 +161,8 @@
 
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#24BF5AF2" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="🌊" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#18BF5AF2" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="14" Height="14"><Path Data="M2 12h3l3-7 4 14 3-7h7" Stroke="#BF5AF2" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="Spring Physics" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="Fluid, responsive 60+ FPS spring kinematics on hover and expand." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -181,8 +181,8 @@
                         <UniformGrid Columns="3">
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#24FF9F0A" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="👆" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#18FF9F0A" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="13" Height="13"><Path Data="M12 19V5m-6 6l6-6 6 6" Stroke="#FF9F0A" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="Hover to Expand" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="Simply nudge your mouse to the top screen edge to spring open the notch." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -191,8 +191,8 @@
 
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#240A84FF" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="📌" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#180A84FF" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="13" Height="13"><Path Data="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1v3.76Z" Stroke="#0A84FF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="Pin to Screen" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="Click the Pin button on the top right to lock Pill open while working or listening." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -201,8 +201,8 @@
 
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#24FF375F" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="📏" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#18FF375F" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="14" Height="14"><Path Data="M4 12h16" Stroke="#FF375F" StrokeThickness="2.6" StrokeStartLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="5px Hairline Mode" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="On maximized browser tabs or games, Pill tucks into a 5px hairline so tabs are 100% clear." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -221,8 +221,8 @@
                         <UniformGrid Columns="3">
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#24FF2D55" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="🎵" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#18FF2D55" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="13" Height="13"><Path Data="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" Stroke="#FF2D55" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="Live Album Sync" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="Pill extracts live artwork colors from Spotify &amp; YT Music to glow dynamically, plus synced lyrics." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -231,8 +231,8 @@
 
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#245E5CE6" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="📊" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#185E5CE6" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="13" Height="13"><Path Data="M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z" Stroke="#5E5CE6" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="2-Page Bento" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="7-day calendar, Pomodoro focus ring, weather, and live CPU/RAM sparklines. Flip to see World Clock &amp; To-Do." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -241,8 +241,8 @@
 
                             <Border CornerRadius="14" Background="#0CFFFFFF" BorderBrush="#16FFFFFF" BorderThickness="1" Padding="14,14">
                                 <StackPanel>
-                                    <Border Width="28" Height="28" CornerRadius="8" Background="#2400F0FF" Margin="0,0,0,10" HorizontalAlignment="Left">
-                                        <TextBlock Text="🎨" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#1800F0FF" Margin="0,0,0,10" HorizontalAlignment="Left">
+                                        <Viewbox Width="13" Height="13"><Path Data="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-.5a1.5 1.5 0 0 1 1.5-1.5H17a5 5 0 0 0 5-5 10 10 0 0 0-10-10Zm-4.5 9a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm3-3.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm4.5 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm2 4a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z" Stroke="#00F0FF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                     </Border>
                                     <TextBlock Text="10 Custom Themes" FontSize="12.5" FontWeight="SemiBold" Foreground="#F5FFFFFF"/>
                                     <TextBlock Text="Sweetheart Pink with beating heart, Cyberpunk Neon, Aurora Mint, Sunset Dusk, and Frost Light." FontSize="10.5" Foreground="#7AFFFFFF" TextWrapping="Wrap" Margin="0,3,0,0"/>
@@ -255,8 +255,8 @@
                 <!-- ═══ SLIDE 4: AUTO-START & READY TO ROLL ═══ -->
                 <Grid x:Name="Slide4" Visibility="Collapsed">
                     <StackPanel VerticalAlignment="Center">
-                        <Border Width="50" Height="50" CornerRadius="25" Background="#2030D158" BorderBrush="#3530D158" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
-                            <TextBlock Text="✓" FontSize="22" FontWeight="Bold" Foreground="#30D158" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Width="50" Height="50" CornerRadius="25" Background="#1830D158" BorderBrush="#3530D158" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <Viewbox Width="20" Height="20"><Path Data="M20 6L9 17l-5-5" Stroke="#30D158" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                         </Border>
 
                         <TextBlock Text="You're Ready to Roll!" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="22" FontWeight="Bold" Foreground="#FFFFFFFF" HorizontalAlignment="Center"/>
@@ -271,8 +271,8 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="10" Background="#180A84FF" Margin="0,0,12,0" VerticalAlignment="Center">
-                                    <TextBlock Text="🪟" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="10" Background="#140A84FF" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <Viewbox Width="16" Height="16"><Path Data="M3 5.5L10.5 4.5V11.5H3V5.5ZM11.5 4.3L21 3V11.5H11.5V4.3ZM3 12.5H10.5V19.5L3 18.5V12.5ZM11.5 12.5H21V21L11.5 19.7V12.5Z" Fill="#0A84FF"/></Viewbox>
                                 </Border>
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
