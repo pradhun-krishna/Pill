@@ -21,9 +21,8 @@ public partial class App : Application
             base.OnStartup(e);
             var settings = AppSettings.Load();
             var guide = new OnboardingWindow(settings);
-            guide.Closed += (_, _) => Shutdown();
-            guide.Show();
-            guide.Activate();
+            guide.ShowDialog();
+            Shutdown();
             return;
         }
 
