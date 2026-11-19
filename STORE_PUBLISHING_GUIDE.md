@@ -31,7 +31,7 @@ Then build the Store-ready `.msix` package:
 ```powershell
 d:\Apps\notch\NotchWin\package-msix.ps1
 ```
-Output: **`d:\Apps\notch\NotchWin\dist\Pill_1.0.0.0_x64.msix`**
+Output: **`d:\Apps\notch\NotchWin\dist\Pill_1.1.0.0_x64.msix`**
 
 *(Optional: Run `d:\Apps\notch\NotchWin\package-msix.ps1 -TestSign` to locally test-install the `.msix` on your PC before uploading. Note: You do **NOT** need to buy a code-signing certificate for Microsoft Store — Microsoft signs your uploaded `.msix` automatically!)*
 
@@ -39,7 +39,7 @@ Output: **`d:\Apps\notch\NotchWin\dist\Pill_1.0.0.0_x64.msix`**
 Upload `d:\Apps\notch\NotchWin\PRIVACY.md` to a public GitHub repo (or GitHub Gist/Pages) and copy its public HTTPS URL for Partner Center.
 
 ## Step 5: Complete Your Store Submission in Partner Center
-1. **Packages:** Upload `dist\Pill_1.0.0.0_x64.msix`.
+1. **Packages:** Upload `dist\Pill_1.1.0.0_x64.msix`.
 2. **Properties:**
    - Category: **Utilities & tools** (or **Personalization**)
    - Privacy Policy URL: paste your hosted `PRIVACY.md` link.
