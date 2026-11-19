@@ -606,6 +606,16 @@
                                         <CheckBox x:Name="ChkStartup" Style="{StaticResource IosSwitch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ToggleSetting_Click"/>
                                     </Grid>
                                     <Border Height="1" Background="#10FFFFFF" Margin="0,0,0,12"/>
+                                    <Grid Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <TextBlock Text="Welcome Guide" FontSize="12" FontWeight="Medium" Foreground="#E8FFFFFF"/>
+                                            <TextBlock Text="Replay the first-run walkthrough and features overview" FontSize="10.5" Foreground="#6AFFFFFF"/>
+                                        </StackPanel>
+                                        <Button Style="{StaticResource PillBtn}" HorizontalAlignment="Right" Background="#18FFFFFF" Padding="12,6" Click="ReplayGuide_Click">
+                                            <TextBlock Text="Replay Guide" FontSize="11" Foreground="#F0FFFFFF"/>
+                                        </Button>
+                                    </Grid>
+                                    <Border Height="1" Background="#10FFFFFF" Margin="0,0,0,12"/>
                                     <Grid>
                                         <StackPanel>
                                             <TextBlock Text="Reset All Preferences" FontSize="12" FontWeight="Medium" Foreground="#E8FFFFFF"/>

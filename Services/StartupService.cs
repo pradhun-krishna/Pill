@@ -50,6 +50,18 @@ public static class StartupService
         catch { return false; }
     }
 
+    public static void EnsureStartupDefault(bool defaultEnabled)
+    {
+        try
+        {
+            if (defaultEnabled && !IsEnabled())
+            {
+                SetEnabled(true);
+            }
+        }
+        catch { }
+    }
+
     public static void SetEnabled(bool enabled)
     {
         if (IsPackaged())

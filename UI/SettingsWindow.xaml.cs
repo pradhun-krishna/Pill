@@ -396,6 +396,13 @@ public partial class SettingsWindow : Window
         SaveAndNotify();
     }
 
+    private void ReplayGuide_Click(object sender, RoutedEventArgs e)
+    {
+        var guide = new OnboardingWindow(_settings);
+        guide.Owner = this;
+        guide.ShowDialog();
+    }
+
     private void TestNotification_Click(object sender, RoutedEventArgs e) => _onTestToast?.Invoke();
 
     private void QuitApp_Click(object sender, RoutedEventArgs e)

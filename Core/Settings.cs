@@ -55,7 +55,8 @@ public sealed class AppSettings
     public bool ShowNotchOutline { get; set; } = true;
     public bool ShowAlbumGlow { get; set; } = true;
     public bool ShowPrivacyDots { get; set; } = true;
-    public bool LaunchOnStartup { get; set; } = false;
+    public bool LaunchOnStartup { get; set; } = true;
+    public bool HasCompletedOnboarding { get; set; } = false;
 
     private static readonly string ConfigDir =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pill");

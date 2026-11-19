@@ -116,7 +116,15 @@ public partial class NotchWindow : Window
         InitializeComponent();
 
         _settings = AppSettings.Load();
-        _settings.LaunchOnStartup = StartupService.IsEnabled();
+        if (_settings.HasCompletedOnboarding)
+        {
+            _settings.LaunchOnStartup = StartupService.IsEnabled();
+        }
+        else
+        {
+            _settings.LaunchOnStartup = true;
+            StartupService.EnsureStartupDefault(true);
+        }
 
         // Bind crisp monochrome vector icons.
         NavMediaIco.Data = Icons.MusicNote;
@@ -304,6 +312,11 @@ public partial class NotchWindow : Window
         _edgeProbeTimer.Start();
 
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+
+        if (!_settings.HasCompletedOnboarding)
+        {
+            Dispatcher.BeginInvoke(new Action(OpenOnboardingWindow), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
     }
 
     private void BringToTopmostNoActivate(bool forceReassert = false)
@@ -386,7 +399,20 @@ public partial class NotchWindow : Window
         Top = Math.Round(mon.Top / sy);
     }
 
-    // ── Standalone Settings Window ──────────────────────────────────────────
+    // ── Standalone Settings & Onboarding Windows ─────────────────────────────
+
+    private OnboardingWindow? _onboardingWindow;
+    public void OpenOnboardingWindow()
+    {
+        if (_onboardingWindow != null && _onboardingWindow.IsLoaded) { _onboardingWindow.Activate(); return; }
+        _onboardingWindow = new OnboardingWindow(_settings, () =>
+        {
+            ShowRichToast(Icons.Bolt, "Welcome to Pill!", "Hover top edge anytime to open", "Ready", Color.FromRgb(0x30, 0xD1, 0x58), 3500);
+        });
+        _onboardingWindow.Closed += (_, _) => { _onboardingWindow = null; NativeMethods.TrimWorkingSet(); };
+        _onboardingWindow.Show();
+        _onboardingWindow.Activate();
+    }
 
     private void OpenSettingsWindow()
     {
