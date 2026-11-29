@@ -296,6 +296,7 @@ public partial class NotchWindow : Window
         };
 
         _powerPlan = PowerPlanService.GetActive();
+        Deactivated += OnWindowDeactivated;
         SetReminderClockFromDateTime(DateTime.Now.AddMinutes(15));
         UpdateClock();
         ApplyTheme();
@@ -790,6 +791,16 @@ public partial class NotchWindow : Window
 
     private void HoverWatch_Tick(object? sender, EventArgs e)
     {
+        if (_isTypingNote && !NoteInput.IsKeyboardFocused)
+        {
+            _isTypingNote = false;
+            SetNoActivate(true);
+        }
+        if (_isTypingSite && !SiteNameInput.IsKeyboardFocused && !SiteUrlInput.IsKeyboardFocused)
+        {
+            _isTypingSite = false;
+            SetNoActivate(true);
+        }
         if (!_isHovered || _isPinned || _isTypingNote || _isTypingSite) { if (!_isHovered) _hoverWatchTimer.Stop(); return; }
         if (_draggingVol || _draggingBright || _draggingMiniVol || _remDraggingClock) { _leaveStartedAt = null; return; }
         if (!NativeMethods.GetCursorPos(out var screenPt)) return;
@@ -1953,6 +1964,49 @@ public partial class NotchWindow : Window
     private void FocusMinus_Click(object sender, RoutedEventArgs e) => _focus.AdjustMinutes(-5);
     private void FocusPlus_Click(object sender, RoutedEventArgs e) => _focus.AdjustMinutes(5);
 
+    private void OnWindowDeactivated(object? sender, EventArgs e)
+    {
+        ClearAllTextInputFocus(startWatchOrCollapse: true);
+    }
+
+    private void RootCanvas_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isTypingNote && !_isTypingSite) return;
+        if (IsInsideTextBox(e.OriginalSource as DependencyObject)) return;
+        ClearAllTextInputFocus(startWatchOrCollapse: false);
+    }
+
+    private static bool IsInsideTextBox(DependencyObject? d)
+    {
+        while (d != null)
+        {
+            if (d is TextBox) return true;
+            d = VisualTreeHelper.GetParent(d);
+        }
+        return false;
+    }
+
+    private void ClearAllTextInputFocus(bool startWatchOrCollapse)
+    {
+        if (!_isTypingNote && !_isTypingSite && !NoteInput.IsKeyboardFocused && !SiteNameInput.IsKeyboardFocused && !SiteUrlInput.IsKeyboardFocused)
+            return;
+
+        _isTypingNote = false;
+        _isTypingSite = false;
+        Keyboard.ClearFocus();
+        SetNoActivate(true);
+
+        if (startWatchOrCollapse && _isHovered && !_isPinned)
+        {
+            HoverWatch_Tick(null, EventArgs.Empty);
+            if (_isHovered) _hoverWatchTimer.Start();
+        }
+        else if (_isHovered && !_isPinned)
+        {
+            _hoverWatchTimer.Start();
+        }
+    }
+
     private void NoteInput_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         _isTypingNote = true;
@@ -1974,6 +2028,7 @@ public partial class NotchWindow : Window
     private void CollapseReminderComposer()
     {
         _isTypingNote = false;
+        if (NoteInput.IsKeyboardFocused) Keyboard.ClearFocus();
         SetNoActivate(true);
         if (_isHovered && !_isPinned) _hoverWatchTimer.Start();
     }
@@ -2980,6 +3035,22 @@ public partial class NotchWindow : Window
 
     private void UpdateTabUi(bool animate = true)
     {
+        if (_activeTab != ActiveTab.Reminders && (_isTypingNote || _remClockOpen))
+        {
+            _isTypingNote = false;
+            _remClockOpen = false;
+            ClockPickerCard.Visibility = Visibility.Collapsed;
+            TodoListScroll.Visibility = Visibility.Visible;
+            if (NoteInput.IsKeyboardFocused) Keyboard.ClearFocus();
+            SetNoActivate(true);
+        }
+        if (_activeTab != ActiveTab.Sites && _isTypingSite)
+        {
+            _isTypingSite = false;
+            if (SiteNameInput.IsKeyboardFocused || SiteUrlInput.IsKeyboardFocused) Keyboard.ClearFocus();
+            SetNoActivate(true);
+        }
+
         MediaPanel.Visibility = _activeTab == ActiveTab.Media ? Visibility.Visible : Visibility.Collapsed;
         SitesPanel.Visibility = _activeTab == ActiveTab.Sites ? Visibility.Visible : Visibility.Collapsed;
         WidgetsPanel.Visibility = _activeTab == ActiveTab.Widgets ? Visibility.Visible : Visibility.Collapsed;

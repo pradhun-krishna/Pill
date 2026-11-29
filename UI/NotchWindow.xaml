@@ -38,7 +38,7 @@
         </LinearGradientBrush>
     </Window.Resources>
 
-    <Grid x:Name="RootCanvas" Background="Transparent">
+    <Grid x:Name="RootCanvas" Background="Transparent" PreviewMouseDown="RootCanvas_PreviewMouseDown">
         <!-- Crisp 1px outer contrast halo (zero GPU DropShadowEffect RAM overhead) -->
         <Path x:Name="ShellOuterHalo" IsHitTestVisible="False" Stroke="#50000000" StrokeThickness="2" Fill="Transparent"/>
 
@@ -756,7 +756,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Grid Grid.Column="0">
                                         <TextBox x:Name="NoteInput" Background="Transparent" BorderThickness="0" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF" FontSize="12" VerticalContentAlignment="Center"
-                                                 PreviewMouseDown="NoteInput_PreviewMouseDown" LostFocus="NoteInput_LostFocus" KeyDown="NoteInput_KeyDown"/>
+                                                 PreviewMouseDown="NoteInput_PreviewMouseDown" LostFocus="NoteInput_LostFocus" LostKeyboardFocus="NoteInput_LostFocus" KeyDown="NoteInput_KeyDown"/>
                                         <TextBlock x:Name="NotePlaceholder" Text="Remind me to…" FontSize="11.5" Foreground="#6CFFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                     </Grid>
                                     <Button x:Name="ReminderClockBtn" Grid.Column="2" Style="{StaticResource PillBtn}" Background="#24FF9F0A" BorderBrush="#48FF9F0A" BorderThickness="1" Padding="10,4"
