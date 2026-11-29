@@ -17,7 +17,7 @@ namespace NotchWin.UI;
 
 public partial class NotchWindow : Window
 {
-    private enum ActiveTab { Media, Sites, Widgets, Controls, Clipboard, Apps }
+    private enum ActiveTab { Media, Sites, Widgets, Reminders, Controls, Clipboard, Apps }
 
     private const int HotkeyMicMuteId = 9001;
     private const int HotkeyToggleNotchId = 9002;
@@ -39,6 +39,7 @@ public partial class NotchWindow : Window
     private readonly WeatherService _weather;
     private readonly PrivacyBatteryService _privacy;
     private readonly FocusNotesService _focus;
+    private FocusBlockerService? _focusBlocker;
     private WindowMonitorService? _windowMonitor;
     private SettingsWindow? _settingsWindow;
 
@@ -69,6 +70,7 @@ public partial class NotchWindow : Window
     private bool _isPinned;
     private bool _isWindowSlim;
     private bool _isTrueFullscreen;
+    private string? _fgProcessName;
     private bool _toastActive;
     private bool _toastIsTrackPeek;
     private double _toastWidth = 286;
@@ -104,12 +106,44 @@ public partial class NotchWindow : Window
     private bool _draggingVol;
     private bool _draggingMiniVol;
     private bool _draggingBright;
+    private bool _remClockOpen;
+    private bool _remPickingMinutes;
+    private bool _remDraggingClock;
+    private int _remHour12 = 12;
+    private int _remMinute;
+    private bool _remIsPm = true;
     private double _eqPhase;
     private double _wavePhase;
 
     private bool IsOpen => _isHovered || _isPinned || _isTypingNote || _isTypingSite;
-    private bool ShowGameStrip => _settings.GameStripOnFullscreen && _isTrueFullscreen && !IsOpen && !_toastActive;
-    private bool IsSlim => _settings.SlimOnFullscreenOrMaximized && _isWindowSlim && !ShowGameStrip && !IsOpen && !_toastActive;
+    private bool IsFullscreenHidden
+    {
+        get
+        {
+            if (!_isTrueFullscreen || _isPinned) return false;
+            return _settings.FullscreenHideMode switch
+            {
+                FullscreenHideMode.AlwaysHide => true,
+                FullscreenHideMode.HideExceptSelected => !IsProcessMatch(_fgProcessName, _settings.FullscreenAppExceptions),
+                FullscreenHideMode.HideOnlySelected => IsProcessMatch(_fgProcessName, _settings.FullscreenAppExceptions),
+                _ => false
+            };
+        }
+    }
+    private bool ShowGameStrip => !IsFullscreenHidden && _settings.GameStripOnFullscreen && _isTrueFullscreen && !IsOpen && !_toastActive;
+    private bool IsSlim => !IsFullscreenHidden && !_isTrueFullscreen && _settings.SlimOnFullscreenOrMaximized && _isWindowSlim && !ShowGameStrip && !IsOpen && !_toastActive;
+
+    private static bool IsProcessMatch(string? procName, List<string> list)
+    {
+        if (string.IsNullOrWhiteSpace(procName) || list.Count == 0) return false;
+        string norm = FocusBlockerService.NormalizeAppName(procName);
+        foreach (var item in list)
+        {
+            if (string.Equals(norm, FocusBlockerService.NormalizeAppName(item), StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
 
     public NotchWindow()
     {
@@ -130,6 +164,7 @@ public partial class NotchWindow : Window
         NavMediaIco.Data = Icons.MusicNote;
         NavSitesIco.Data = Icons.Globe;
         NavWidgetsIco.Data = Icons.Grid;
+        NavRemindersIco.Data = Icons.Bell;
         NavControlsIco.Data = Icons.Sliders;
         NavClipIco.Data = Icons.Clipboard;
         NavAppsIco.Data = Icons.AppsDots;
@@ -147,9 +182,11 @@ public partial class NotchWindow : Window
         QuickVolIcon.Data = Icons.Volume;
 
         WorldClockGlobe.Data = Icons.Globe;
-        TodoPlusIcon.Data = Icons.Plus;
+        FocusShieldCardIco.Data = Icons.Shield;
+        ReminderClockIco.Data = Icons.Clock;
         WeatherCardIcon.Data = Icons.Cloud;
         CollapsedWeatherIcon.Data = Icons.Cloud;
+        FocusShieldIcon.Data = Icons.Shield;
         FocusResetIcon.Data = Icons.RotateCcw;
         MiniFocusPlayIcon.Data = Icons.Play;
         FocusMinusIcon.Data = Icons.Minus;
@@ -180,7 +217,8 @@ public partial class NotchWindow : Window
         _focus = new FocusNotesService(Dispatcher);
         _focus.TimerChanged += UpdateFocusUi;
         _focus.TimerCompleted += OnFocusCompleted;
-        _focus.NotesChanged += RebuildNotesList;
+        _focus.RemindersChanged += RebuildNotesList;
+        _focus.ReminderTriggered += OnReminderTriggered;
 
         _clipboard.Changed += () => Dispatcher.BeginInvoke(RebuildClipboardList);
         _clipboard.ItemCopied += item => Dispatcher.BeginInvoke(() => OnClipboardItemCopied(item));
@@ -258,6 +296,7 @@ public partial class NotchWindow : Window
         };
 
         _powerPlan = PowerPlanService.GetActive();
+        SetReminderClockFromDateTime(DateTime.Now.AddMinutes(15));
         UpdateClock();
         ApplyTheme();
         SyncAudioUi();
@@ -265,6 +304,7 @@ public partial class NotchWindow : Window
         UpdatePowerPlanUi();
         UpdateFocusUi();
         RebuildNotesList();
+        RebuildFocusShieldWidget();
         RebuildClipboardList();
         RebuildAppsGrid();
         RebuildSitesGrid();
@@ -297,8 +337,12 @@ public partial class NotchWindow : Window
         RegisterRawKeyboardInput();
         RegisterTrayIcon();
 
+        _focusBlocker = new FocusBlockerService(_settings, _hwnd, Dispatcher);
+        _focusBlocker.BlockedTriggered += OnFocusBlockedItem;
+
         _windowMonitor = new WindowMonitorService(_hwnd, Dispatcher);
         _windowMonitor.SlimStateChanged += OnSlimStateChanged;
+        _windowMonitor.ForegroundWindowChanged += () => _focusBlocker?.EvaluateNow();
         _windowMonitor.Start();
 
         if (_brightness.TryGetBrightness(out int initBright)) _lastKnownBrightness = initBright;
@@ -371,6 +415,7 @@ public partial class NotchWindow : Window
         _lyricsCts?.Cancel();
         _springs.Dispose();
         _windowMonitor?.Dispose();
+        _focusBlocker?.Dispose();
         _bluetooth.Dispose();
         _media.Dispose(); _weather.Dispose(); _privacy.Dispose(); _focus.Dispose(); _audio.Dispose();
 
@@ -414,10 +459,17 @@ public partial class NotchWindow : Window
         _onboardingWindow.Activate();
     }
 
-    private void OpenSettingsWindow()
+    private void OpenSettingsWindow() => OpenSettingsWindow("Appearance");
+
+    private void OpenSettingsWindow(string initialPage)
     {
-        if (_settingsWindow != null && _settingsWindow.IsLoaded) { _settingsWindow.Activate(); return; }
-        _settingsWindow = new SettingsWindow(_settings, _launcher, ApplyAllSettingsLive, Close, TriggerTestNotification);
+        if (_settingsWindow != null && _settingsWindow.IsLoaded)
+        {
+            _settingsWindow.NavigateToPage(initialPage);
+            _settingsWindow.Activate();
+            return;
+        }
+        _settingsWindow = new SettingsWindow(_settings, _launcher, ApplyAllSettingsLive, Close, TriggerTestNotification, initialPage);
         _settingsWindow.Closed += (_, _) => { _settingsWindow = null; NativeMethods.TrimWorkingSet(); };
         _settingsWindow.Show();
         _settingsWindow.Activate();
@@ -427,6 +479,10 @@ public partial class NotchWindow : Window
     {
         PositionOnSelectedMonitor();
         ApplyTheme();
+        _focusBlocker?.RefreshState(_focus.IsRunning);
+        UpdateFocusUi();
+        RebuildFocusShieldWidget();
+        UpdateFullscreenVisibility();
         UpdateCollapsedSlots();
         UpdateTargets();
     }
@@ -457,8 +513,9 @@ public partial class NotchWindow : Window
             else if (id == HotkeyToggleNotchId)
             {
                 _isPinned = !_isPinned;
+                UpdateFullscreenVisibility();
                 if (_isPinned) { BringToTopmostNoActivate(); _edgeProbeTimer.Stop(); }
-                else { _isHovered = false; _edgeProbeTimer.Start(); }
+                else { _isHovered = false; if (!IsFullscreenHidden) _edgeProbeTimer.Start(); }
                 UpdatePinUi(); UpdateTargets(); handled = true;
             }
             else if (id >= HotkeyAppBaseId && id < HotkeyAppBaseId + 6)
@@ -622,6 +679,26 @@ public partial class NotchWindow : Window
         }
     }
 
+    private void ShowTrayBalloon(string title, string message)
+    {
+        if (!_trayAdded || _hwnd == IntPtr.Zero) return;
+        try
+        {
+            var nid = new NativeMethods.NOTIFYICONDATA_INFO
+            {
+                cbSize = (uint)Marshal.SizeOf<NativeMethods.NOTIFYICONDATA_INFO>(),
+                hWnd = _hwnd,
+                uID = TrayIconId,
+                uFlags = NativeMethods.NIF_INFO,
+                szInfoTitle = title.Length > 60 ? title[..60] : title,
+                szInfo = message.Length > 240 ? message[..240] : message,
+                dwInfoFlags = NativeMethods.NIIF_INFO
+            };
+            NativeMethods.Shell_NotifyIconInfo(NativeMethods.NIM_MODIFY, ref nid);
+        }
+        catch { }
+    }
+
     private void ShowTrayMenu()
     {
         IntPtr menu = NativeMethods.CreatePopupMenu();
@@ -654,7 +731,7 @@ public partial class NotchWindow : Window
 
     private void Shell_MouseEnter(object sender, MouseEventArgs e)
     {
-        if (_isHovered) return;
+        if (_isHovered || IsFullscreenHidden) return;
         if (_settings.HoverDelayMs <= 0) OpenFromHover();
         else { _hoverIntentTimer.Interval = TimeSpan.FromMilliseconds(_settings.HoverDelayMs); _hoverIntentTimer.Stop(); _hoverIntentTimer.Start(); }
     }
@@ -681,7 +758,7 @@ public partial class NotchWindow : Window
 
     private void EdgeProbe_Tick(object? sender, EventArgs e)
     {
-        if (IsOpen) { _edgeProbeTimer.Stop(); return; }
+        if (IsOpen || IsFullscreenHidden) { _edgeEnteredAt = null; if (IsOpen) _edgeProbeTimer.Stop(); return; }
         // Ignore while dragging a window, browser tab, or selecting text.
         if (NativeMethods.GetAsyncKeyState(NativeMethods.VK_LBUTTON) < 0 ||
             NativeMethods.GetAsyncKeyState(NativeMethods.VK_RBUTTON) < 0)
@@ -696,8 +773,7 @@ public partial class NotchWindow : Window
         Point dip = src.CompositionTarget.TransformFromDevice.Transform(new Point(screenPt.X, screenPt.Y));
 
         double relX = dip.X - Left, relY = dip.Y - Top;
-        double hitMaxY = _isTrueFullscreen ? 5.0
-            : IsSlim ? 14.0
+        double hitMaxY = IsSlim ? 14.0
             : Math.Max(_ySpring.Value + _hSpring.Value + 4.0, 38.0);
         if (relY < -2.0 || relY > hitMaxY) { _edgeEnteredAt = null; return; }
 
@@ -715,7 +791,7 @@ public partial class NotchWindow : Window
     private void HoverWatch_Tick(object? sender, EventArgs e)
     {
         if (!_isHovered || _isPinned || _isTypingNote || _isTypingSite) { if (!_isHovered) _hoverWatchTimer.Stop(); return; }
-        if (_draggingVol || _draggingBright || _draggingMiniVol) { _leaveStartedAt = null; return; }
+        if (_draggingVol || _draggingBright || _draggingMiniVol || _remDraggingClock) { _leaveStartedAt = null; return; }
         if (!NativeMethods.GetCursorPos(out var screenPt)) return;
 
         var src = PresentationSource.FromVisual(this);
@@ -747,12 +823,42 @@ public partial class NotchWindow : Window
         _memTrimTimer.Stop();
         _memTrimTimer.Start();
     }
-    private void OnSlimStateChanged(bool slim, bool trueFullscreen)
+    private void OnSlimStateChanged(bool slim, bool trueFullscreen, string? fgProcess)
     {
         _isWindowSlim = slim;
         _isTrueFullscreen = trueFullscreen;
-        BringToTopmostNoActivate();
+        _fgProcessName = fgProcess;
+        UpdateFullscreenVisibility();
+        if (!IsFullscreenHidden) BringToTopmostNoActivate();
         UpdateTargets();
+    }
+
+    private void UpdateFullscreenVisibility()
+    {
+        bool hidden = IsFullscreenHidden;
+        if (hidden)
+        {
+            if (_isHovered && !_isPinned && !_isTypingNote && !_isTypingSite)
+            {
+                _isHovered = false;
+                _leaveStartedAt = null;
+                _edgeEnteredAt = null;
+                _hoverWatchTimer.Stop();
+            }
+            RootCanvas.Visibility = Visibility.Collapsed;
+            IsHitTestVisible = false;
+        }
+        else
+        {
+            bool wasHidden = RootCanvas.Visibility != Visibility.Visible;
+            RootCanvas.Visibility = Visibility.Visible;
+            IsHitTestVisible = true;
+            if (wasHidden)
+            {
+                BringToTopmostNoActivate();
+                if (!IsOpen) _edgeProbeTimer.Start();
+            }
+        }
     }
 
     // ── Spring Targets & Unified Shell Geometry ─────────────────────────────
@@ -769,6 +875,7 @@ public partial class NotchWindow : Window
                 ActiveTab.Media => (524, _lyricsOpen ? 280 : 200),
                 ActiveTab.Sites => (524, 214),
                 ActiveTab.Widgets => (536, 266),
+                ActiveTab.Reminders => (524, _remClockOpen ? 290 : 246),
                 ActiveTab.Controls => (548, 264),
                 ActiveTab.Clipboard => (516, 244),
                 ActiveTab.Apps => (518, 200),
@@ -1059,7 +1166,7 @@ public partial class NotchWindow : Window
 
     private void ShowRichToast(Geometry icon, string title, string subtitle, string rightPill, Color accent, int durationMs = 2200)
     {
-        if (IsOpen) return;
+        if (IsOpen || IsFullscreenHidden) return;
         _toastActive = true;
         _toastIsTrackPeek = false;
         bool hasSub = !string.IsNullOrWhiteSpace(subtitle);
@@ -1101,7 +1208,7 @@ public partial class NotchWindow : Window
 
     private void ShowTrackPeekToast(MediaSnapshot snap)
     {
-        if (IsOpen) return;
+        if (IsOpen || IsFullscreenHidden) return;
         _toastActive = true;
         _toastIsTrackPeek = true;
         _toastHeight = 42;
@@ -1155,7 +1262,7 @@ public partial class NotchWindow : Window
 
     private void ShowBarHud(Geometry icon, double ratio, string label, Color accent)
     {
-        if (IsOpen) return;
+        if (IsOpen || IsFullscreenHidden) return;
         _toastActive = true;
         _toastIsTrackPeek = false;
         _toastHeight = 36;
@@ -1552,19 +1659,20 @@ public partial class NotchWindow : Window
 
     private void UpdateActiveTimers()
     {
-        bool runEq = _currentMedia?.IsPlaying == true && !_focus.IsRunning && !IsOpen && !IsSlim && !ShowGameStrip && !_toastActive;
+        bool hidden = IsFullscreenHidden;
+        bool runEq = !hidden && _currentMedia?.IsPlaying == true && !_focus.IsRunning && !IsOpen && !IsSlim && !ShowGameStrip && !_toastActive;
         if (runEq && !_eqTimer.IsEnabled) _eqTimer.Start();
         else if (!runEq && _eqTimer.IsEnabled) _eqTimer.Stop();
 
-        bool runTimeline = IsOpen && _activeTab == ActiveTab.Media && _currentMedia?.IsPlaying == true;
+        bool runTimeline = !hidden && IsOpen && _activeTab == ActiveTab.Media && _currentMedia?.IsPlaying == true;
         if (runTimeline && !_timelineTimer.IsEnabled) _timelineTimer.Start();
         else if (!runTimeline && _timelineTimer.IsEnabled) _timelineTimer.Stop();
 
-        bool needPerf = ShowGameStrip || (IsOpen && _activeTab == ActiveTab.Widgets) || (!IsOpen && !IsSlim && _settings.RestingFace == RestingFace.SystemStats);
+        bool needPerf = !hidden && (ShowGameStrip || (IsOpen && _activeTab == ActiveTab.Widgets) || (!IsOpen && !IsSlim && _settings.RestingFace == RestingFace.SystemStats));
         if (needPerf && !_perfTimer.IsEnabled) { UpdatePerfDisplay(); _perfTimer.Start(); }
         else if (!needPerf && _perfTimer.IsEnabled) _perfTimer.Stop();
 
-        bool needCall = _settings.ShowPrivacyDots && _currentPrivacy.MicInUse && !_isMicMuted;
+        bool needCall = !hidden && _settings.ShowPrivacyDots && _currentPrivacy.MicInUse && !_isMicMuted;
         if (needCall && !_callTimer.IsEnabled) { UpdateCallTimerText(); _callTimer.Start(); }
         else if (!needCall && _callTimer.IsEnabled) _callTimer.Stop();
     }
@@ -1754,14 +1862,25 @@ public partial class NotchWindow : Window
     private void ClipFilter_Click(object sender, RoutedEventArgs e) { if (sender is Button b && b.Tag is string tag) { _clipFilter = tag; RebuildClipboardList(); } }
     private void ClipClear_Click(object sender, RoutedEventArgs e) => _clipboard.ClearUnpinned();
 
-    // ── Focus Timer & To-Do Checklist (Screenshot 4!) ───────────────────────
+    // ── Focus Timer, Blocker & Timed Reminders ──────────────────────────────
 
     private void UpdateFocusUi()
     {
+        _focusBlocker?.SetActive(_focus.IsRunning);
+
         string clock = FormatTime(_focus.Remaining);
         MiniFocusTimeLbl.Text = clock;
         CollapsedFocusLbl.Text = clock;
-        MiniFocusBtnLbl.Text = _focus.IsRunning ? "Focusing…" : $"{_focus.PresetMinutes} + 5 min";
+        int blockRules = _settings.FocusBlockedApps.Count + _settings.FocusBlockedSites.Count;
+        bool blockingActive = _settings.FocusBlockEnabled && blockRules > 0;
+        MiniFocusBtnLbl.Text = _focus.IsRunning
+            ? (blockingActive ? $"Focusing · {blockRules} blocked" : "Focusing…")
+            : (blockingActive ? $"{_focus.PresetMinutes}m · {blockRules} rules" : $"{_focus.PresetMinutes} + 5 min");
+
+        FocusShieldIcon.Stroke = blockingActive
+            ? new SolidColorBrush(Color.FromRgb(0xBF, 0x5A, 0xF2))
+            : GetSecondaryBrush();
+
         MiniFocusPlayIcon.Data = _focus.IsRunning ? Icons.Pause : Icons.Play;
         MiniFocusBtn.Background = _focus.IsRunning ? new SolidColorBrush(Color.FromRgb(0xBF, 0x5A, 0xF2)) : (IsLight ? new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)) : new SolidColorBrush(Color.FromRgb(0xF4, 0xF4, 0xF6)));
         MiniFocusPlayIcon.Fill = _focus.IsRunning ? Brushes.White : (IsLight ? Brushes.White : new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x12)));
@@ -1785,43 +1904,77 @@ public partial class NotchWindow : Window
             CtrlFocusIcon.Stroke = GetPrimaryBrush();
         }
 
+        RebuildFocusShieldWidget();
         UpdateCollapsedSlots();
         if (!IsOpen) UpdateTargets();
     }
 
-    private void OnFocusCompleted() =>
-        ShowRichToast(Icons.Check, "Focus Complete", "Session finished · Great job!", "Done", Color.FromRgb(0xBF, 0x5A, 0xF2), 3400);
+    private void OnFocusCompleted()
+    {
+        try { System.Media.SystemSounds.Asterisk.Play(); } catch { }
+        if (IsFullscreenHidden)
+            ShowTrayBalloon("Focus Complete", "Session finished · Great job!");
+        else
+            ShowRichToast(Icons.Check, "Focus Complete", "Session finished · Great job!", "Done", Color.FromRgb(0xBF, 0x5A, 0xF2), 3400);
+    }
+
+    private void OnFocusBlockedItem(bool isSite, string target)
+    {
+        if (IsFullscreenHidden || IsOpen) return;
+        ShowRichToast(Icons.Shield, $"Blocked {target}", "Focus Mode protection active", isSite ? "Site" : "App", Color.FromRgb(0xBF, 0x5A, 0xF2), 2300);
+    }
+
+    private void OnReminderTriggered(ReminderItem item)
+    {
+        try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
+        RebuildNotesList();
+
+        string timeStr = item.DueAt.ToString("h:mm tt");
+        if (IsFullscreenHidden)
+        {
+            ShowTrayBalloon($"Reminder · {timeStr}", item.Text);
+            return;
+        }
+
+        if (!IsOpen)
+        {
+            ShowRichToast(Icons.Bell, item.Text, $"Reminder · {timeStr}", "Due", Color.FromRgb(0xFF, 0x9F, 0x0A), 7500);
+        }
+        else if (!_isTypingNote && !_isTypingSite)
+        {
+            _activeTab = ActiveTab.Reminders;
+            UpdateTabUi();
+        }
+    }
+
+    private void FocusBlockSettings_Click(object sender, RoutedEventArgs e) => OpenSettingsWindow("Focus");
     private void FocusStartPause_Click(object sender, RoutedEventArgs e) => _focus.ToggleStartPause();
     private void FocusReset_Click(object sender, RoutedEventArgs e) => _focus.Reset();
     private void FocusMinus_Click(object sender, RoutedEventArgs e) => _focus.AdjustMinutes(-5);
     private void FocusPlus_Click(object sender, RoutedEventArgs e) => _focus.AdjustMinutes(5);
 
-    private void TodoAddToggle_Click(object sender, RoutedEventArgs e)
+    private void NoteInput_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
-        bool showInput = TodoInputWrap.Visibility != Visibility.Visible;
-        TodoInputWrap.Visibility = showInput ? Visibility.Visible : Visibility.Collapsed;
-        TodoListScroll.Visibility = showInput ? Visibility.Collapsed : Visibility.Visible;
-        if (showInput)
-        {
-            _isTypingNote = true;
-            SetNoActivate(false);
-            NativeMethods.SetForegroundWindow(_hwnd);
-            Activate();
-            NoteInput.Focus();
-        }
-        else
-        {
-            NoteInput_LostFocus(sender, e);
-        }
+        _isTypingNote = true;
+        SetNoActivate(false);
+        NativeMethods.SetForegroundWindow(_hwnd);
+        Activate();
+        if (sender is TextBox tb) tb.Focus();
     }
 
-    private void NoteInput_PreviewMouseDown(object sender, MouseButtonEventArgs e) { _isTypingNote = true; SetNoActivate(false); NativeMethods.SetForegroundWindow(_hwnd); Activate(); NoteInput.Focus(); }
     private void NoteInput_LostFocus(object sender, RoutedEventArgs e)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (!NoteInput.IsKeyboardFocused)
+                CollapseReminderComposer();
+        });
+    }
+
+    private void CollapseReminderComposer()
     {
         _isTypingNote = false;
         SetNoActivate(true);
-        TodoInputWrap.Visibility = Visibility.Collapsed;
-        TodoListScroll.Visibility = Visibility.Visible;
         if (_isHovered && !_isPinned) _hoverWatchTimer.Start();
     }
 
@@ -1829,51 +1982,307 @@ public partial class NotchWindow : Window
     {
         if (e.Key == Key.Enter)
         {
-            if (!string.IsNullOrWhiteSpace(NoteInput.Text)) { _focus.AddNote(NoteInput.Text); NoteInput.Clear(); }
-            NoteInput_LostFocus(sender, e);
+            SaveReminderFromInputs();
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape) { Keyboard.ClearFocus(); NoteInput_LostFocus(sender, e); }
+        else if (e.Key == Key.Escape)
+        {
+            Keyboard.ClearFocus();
+            CollapseReminderComposer();
+        }
+    }
+
+    private void SetReminderClockFromDateTime(DateTime dt)
+    {
+        int h24 = dt.Hour;
+        _remIsPm = h24 >= 12;
+        int h12 = h24 % 12;
+        _remHour12 = h12 == 0 ? 12 : h12;
+        _remMinute = dt.Minute;
+        RenderReminderClockUi();
+    }
+
+    private DateTime ComputeSelectedReminderDueAt()
+    {
+        int h24 = (_remHour12 % 12) + (_remIsPm ? 12 : 0);
+        DateTime now = DateTime.Now;
+        DateTime candidate = now.Date.AddHours(h24).AddMinutes(_remMinute);
+        if (candidate <= now) candidate = candidate.AddDays(1);
+        return candidate;
+    }
+
+    private void ToggleReminderClock(bool open)
+    {
+        _remClockOpen = open;
+        ClockPickerCard.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        TodoListScroll.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        if (open) RenderReminderClockUi();
+        UpdateTargets();
+    }
+
+    private void ReminderClockToggle_Click(object sender, RoutedEventArgs e) => ToggleReminderClock(!_remClockOpen);
+    private void ReminderClockDone_Click(object sender, RoutedEventArgs e) => ToggleReminderClock(false);
+
+    private void ClockSelectHourMode_Click(object sender, RoutedEventArgs e)
+    {
+        _remPickingMinutes = false;
+        RenderReminderClockUi();
+    }
+
+    private void ClockSelectMinMode_Click(object sender, RoutedEventArgs e)
+    {
+        _remPickingMinutes = true;
+        RenderReminderClockUi();
+    }
+
+    private void StepHour(int delta)
+    {
+        _remHour12 = ((_remHour12 - 1 + delta) % 12 + 12) % 12 + 1;
+        _remPickingMinutes = false;
+        RenderReminderClockUi();
+    }
+
+    private void StepMinute(int delta)
+    {
+        _remMinute = ((_remMinute + delta) % 60 + 60) % 60;
+        _remPickingMinutes = true;
+        RenderReminderClockUi();
+    }
+
+    private void ClockHourUp_Click(object sender, RoutedEventArgs e) => StepHour(1);
+    private void ClockHourDown_Click(object sender, RoutedEventArgs e) => StepHour(-1);
+    private void ClockHour_MouseWheel(object sender, MouseWheelEventArgs e) { StepHour(e.Delta > 0 ? 1 : -1); e.Handled = true; }
+
+    private void ClockMinUp_Click(object sender, RoutedEventArgs e) => StepMinute(1);
+    private void ClockMinDown_Click(object sender, RoutedEventArgs e) => StepMinute(-1);
+    private void ClockMin_MouseWheel(object sender, MouseWheelEventArgs e) { StepMinute(e.Delta > 0 ? 1 : -1); e.Handled = true; }
+
+    private void ClockAm_Click(object sender, RoutedEventArgs e) { _remIsPm = false; RenderReminderClockUi(); }
+    private void ClockPm_Click(object sender, RoutedEventArgs e) { _remIsPm = true; RenderReminderClockUi(); }
+
+    private void ClockDial_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _remDraggingClock = true;
+        ClockDialCanvas.CaptureMouse();
+        UpdateClockFromPoint(e.GetPosition(ClockDialCanvas));
+    }
+
+    private void ClockDial_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_remDraggingClock) UpdateClockFromPoint(e.GetPosition(ClockDialCanvas));
+    }
+
+    private void ClockDial_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_remDraggingClock) return;
+        _remDraggingClock = false;
+        ClockDialCanvas.ReleaseMouseCapture();
+        UpdateClockFromPoint(e.GetPosition(ClockDialCanvas));
+        if (!_remPickingMinutes)
+        {
+            _remPickingMinutes = true;
+            RenderReminderClockUi();
+        }
+    }
+
+    private void UpdateClockFromPoint(Point pt)
+    {
+        double dx = pt.X - 70.0;
+        double dy = pt.Y - 70.0;
+        if (dx * dx + dy * dy < 16.0) return;
+
+        double deg = Math.Atan2(dx, -dy) * 180.0 / Math.PI;
+        if (deg < 0) deg += 360.0;
+
+        if (!_remPickingMinutes)
+        {
+            int hr = (int)Math.Round(deg / 30.0) % 12;
+            _remHour12 = hr == 0 ? 12 : hr;
+        }
+        else
+        {
+            _remMinute = (int)Math.Round(deg / 6.0) % 60;
+        }
+        RenderReminderClockUi();
+    }
+
+    private void RenderReminderClockUi()
+    {
+        string shortTime = $"{_remHour12}:{_remMinute:D2} {(_remIsPm ? "PM" : "AM")}";
+        ReminderClockLbl.Text = shortTime;
+        ClockHourLbl.Text = _remHour12.ToString("D2");
+        ClockMinLbl.Text = _remMinute.ToString("D2");
+
+        var primary = GetPrimaryBrush();
+        var secondary = GetSecondaryBrush();
+        var amber = Color.FromRgb(0xFF, 0x9F, 0x0A);
+
+        ClockDialModeLbl.Text = _remPickingMinutes ? "DRAG OR CLICK DIAL · MINUTE" : "DRAG OR CLICK DIAL · HOUR";
+        ClockHourBtn.Background = !_remPickingMinutes ? new SolidColorBrush(Color.FromArgb(0x2E, amber.R, amber.G, amber.B)) : GetSubtleSurfaceBrush();
+        ClockHourBtn.BorderBrush = !_remPickingMinutes ? new SolidColorBrush(Color.FromArgb(0x88, amber.R, amber.G, amber.B)) : GetCardBorderBrush();
+        ClockHourLbl.Foreground = !_remPickingMinutes ? new SolidColorBrush(Color.FromRgb(0xFF, 0xAE, 0x34)) : primary;
+
+        ClockMinBtn.Background = _remPickingMinutes ? new SolidColorBrush(Color.FromArgb(0x2E, amber.R, amber.G, amber.B)) : GetSubtleSurfaceBrush();
+        ClockMinBtn.BorderBrush = _remPickingMinutes ? new SolidColorBrush(Color.FromArgb(0x88, amber.R, amber.G, amber.B)) : GetCardBorderBrush();
+        ClockMinLbl.Foreground = _remPickingMinutes ? new SolidColorBrush(Color.FromRgb(0xFF, 0xAE, 0x34)) : primary;
+
+        ClockAmBtn.Background = !_remIsPm ? new SolidColorBrush(amber) : GetSubtleSurfaceBrush();
+        ClockAmLbl.Foreground = !_remIsPm ? new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x12)) : secondary;
+        ClockPmBtn.Background = _remIsPm ? new SolidColorBrush(amber) : GetSubtleSurfaceBrush();
+        ClockPmLbl.Foreground = _remIsPm ? new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x12)) : secondary;
+
+        DateTime due = ComputeSelectedReminderDueAt();
+        string dayTag = due.Date == DateTime.Today ? "Today" : "Tomorrow";
+        ClockDuePreviewLbl.Text = $"{dayTag} at {due:h:mm tt}";
+
+        // Draw analog hand & selection dot
+        double angleDeg = _remPickingMinutes ? (_remMinute * 6.0) : ((_remHour12 % 12) * 30.0);
+        double rad = angleDeg * Math.PI / 180.0;
+        const double cx = 70.0, cy = 70.0, r = 51.0;
+        double tx = cx + Math.Sin(rad) * r;
+        double ty = cy - Math.Cos(rad) * r;
+
+        ClockHandLine.X1 = cx; ClockHandLine.Y1 = cy;
+        ClockHandLine.X2 = tx; ClockHandLine.Y2 = ty;
+        Canvas.SetLeft(ClockHandDot, tx - 12.0);
+        Canvas.SetTop(ClockHandDot, ty - 12.0);
+
+        ClockDialLabelsCanvas.Children.Clear();
+        for (int i = 0; i < 12; i++)
+        {
+            double a = (i * 30.0) * Math.PI / 180.0;
+            double lx = cx + Math.Sin(a) * r;
+            double ly = cy - Math.Cos(a) * r;
+
+            string text = _remPickingMinutes ? (i * 5).ToString("D2") : (i == 0 ? 12 : i).ToString();
+            bool selected = _remPickingMinutes ? (_remMinute == i * 5) : (_remHour12 == (i == 0 ? 12 : i));
+
+            var lbl = new TextBlock
+            {
+                Text = text,
+                Width = 22,
+                TextAlignment = TextAlignment.Center,
+                FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
+                FontSize = 10.5,
+                FontWeight = selected ? FontWeights.Bold : FontWeights.SemiBold,
+                Foreground = selected ? new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x12)) : primary
+            };
+            Canvas.SetLeft(lbl, lx - 11.0);
+            Canvas.SetTop(lbl, ly - 7.5);
+            ClockDialLabelsCanvas.Children.Add(lbl);
+        }
+    }
+
+    private void ReminderPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is string preset && FocusNotesService.TryParseTimeInput(preset, out DateTime dt))
+        {
+            SetReminderClockFromDateTime(dt);
+        }
+    }
+
+    private void ReminderSave_Click(object sender, RoutedEventArgs e) => SaveReminderFromInputs();
+
+    private void SaveReminderFromInputs()
+    {
+        string text = NoteInput.Text.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            NoteInput.Focus();
+            return;
+        }
+
+        DateTime dueAt = ComputeSelectedReminderDueAt();
+        _focus.AddReminder(text, dueAt);
+        NoteInput.Clear();
+        SetReminderClockFromDateTime(DateTime.Now.AddMinutes(15));
+        if (_remClockOpen) ToggleReminderClock(false);
+        Keyboard.ClearFocus();
+        CollapseReminderComposer();
     }
 
     private void RebuildNotesList()
     {
         NotesListStack.Children.Clear();
-        var openCount = _focus.Notes.Count(n => !n.Done);
+        var openCount = _focus.Reminders.Count(n => !n.Completed);
         TodoCountLbl.Text = openCount.ToString();
         var primary = GetPrimaryBrush(); var secondary = GetSecondaryBrush();
 
-        if (_focus.Notes.Count == 0)
+        if (_focus.Reminders.Count == 0)
         {
-            NotesListStack.Children.Add(new TextBlock { Text = "Click + to add a task", FontSize = 11, Foreground = secondary, Margin = new Thickness(0, 8, 0, 0) });
+            NotesListStack.Children.Add(new TextBlock { Text = "Type a reminder above, tap the clock pill to set the exact time, and press Set", FontSize = 11, Foreground = secondary, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap });
             return;
         }
 
-        foreach (var note in _focus.Notes.Take(12))
+        DateTime now = DateTime.Now;
+        foreach (var rem in _focus.Reminders.Take(12))
         {
-            var row = new Grid { Margin = new Thickness(0, 0, 0, 5) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
+            bool isDueNow = !rem.Completed && rem.DueAt <= now;
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var check = new Button
             {
-                Style = (Style)FindResource("IconBtn"), Width = 15, Height = 15,
-                Background = note.Done ? new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58)) : Brushes.Transparent,
-                BorderBrush = note.Done ? new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58)) : secondary,
+                Style = (Style)FindResource("IconBtn"), Width = 15, Height = 15, VerticalAlignment = VerticalAlignment.Center,
+                Background = rem.Completed ? new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58)) : Brushes.Transparent,
+                BorderBrush = rem.Completed ? new SolidColorBrush(Color.FromRgb(0x30, 0xD1, 0x58)) : (isDueNow ? new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x0A)) : secondary),
                 BorderThickness = new Thickness(1.4),
-                Content = note.Done ? new Viewbox { Width = 8.5, Height = 8.5, Child = new Path { Data = Icons.Check, Stroke = Brushes.Black, StrokeThickness = 3 } } : null
+                Content = rem.Completed ? new Viewbox { Width = 8.5, Height = 8.5, Child = new Path { Data = Icons.Check, Stroke = Brushes.Black, StrokeThickness = 3 } } : null
             };
-            check.Click += (_, _) => _focus.ToggleNote(note.Id);
+            check.Click += (_, _) => _focus.ToggleReminder(rem.Id);
 
-            var lbl = new TextBlock { Text = note.Text, FontSize = 11.5, Foreground = note.Done ? secondary : primary, TextDecorations = note.Done ? TextDecorations.Strikethrough : null, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 4, 0) };
-            Grid.SetColumn(lbl, 1);
+            string dueLabel = rem.Completed
+                ? $"Done · {rem.DueAt:h:mm tt}"
+                : isDueNow
+                    ? $"Due · {rem.DueAt:h:mm tt}"
+                    : rem.DueAt.Date == now.Date
+                        ? rem.DueAt.ToString("h:mm tt")
+                        : rem.DueAt.Date == now.Date.AddDays(1)
+                            ? $"Tmrw · {rem.DueAt:h:mm tt}"
+                            : rem.DueAt.ToString("MMM d · h:mm tt");
+
+            var textStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 4, 0) };
+            textStack.Children.Add(new TextBlock
+            {
+                Text = rem.Text,
+                FontSize = 11.5,
+                Foreground = rem.Completed ? secondary : primary,
+                TextDecorations = rem.Completed ? TextDecorations.Strikethrough : null,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            textStack.Children.Add(new TextBlock
+            {
+                Text = dueLabel,
+                FontSize = 9.5,
+                FontWeight = isDueNow ? FontWeights.SemiBold : FontWeights.Normal,
+                Foreground = isDueNow ? new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x0A)) : secondary
+            });
+            Grid.SetColumn(textStack, 1);
+
+            var rightActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            if (isDueNow)
+            {
+                var snoozeBtn = new Button
+                {
+                    Style = (Style)FindResource("PillBtn"),
+                    Background = new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0x9F, 0x0A)),
+                    Padding = new Thickness(5, 1.5, 5, 1.5),
+                    Margin = new Thickness(0, 0, 3, 0),
+                    ToolTip = "Snooze 5 min",
+                    Content = new TextBlock { Text = "+5m", FontSize = 9, Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x0A)) }
+                };
+                snoozeBtn.Click += (_, _) => _focus.SnoozeReminder(rem.Id, 5);
+                rightActions.Children.Add(snoozeBtn);
+            }
 
             var del = new Button { Style = (Style)FindResource("IconBtn"), Width = 17, Height = 17, Content = new Viewbox { Width = 9, Height = 9, Child = new Path { Data = Icons.Trash, Stroke = secondary, StrokeThickness = 2 } } };
-            del.Click += (_, _) => _focus.DeleteNote(note.Id);
-            Grid.SetColumn(del, 2);
+            del.Click += (_, _) => _focus.DeleteReminder(rem.Id);
+            rightActions.Children.Add(del);
+            Grid.SetColumn(rightActions, 2);
 
-            row.Children.Add(check); row.Children.Add(lbl); row.Children.Add(del);
+            row.Children.Add(check); row.Children.Add(textStack); row.Children.Add(rightActions);
             NotesListStack.Children.Add(row);
         }
     }
@@ -2389,7 +2798,12 @@ public partial class NotchWindow : Window
 
         WidgetTimeNum.Foreground = primary; WidgetTimeMeridiem.Foreground = secondary; WidgetDayLbl.Foreground = secondary;
         WorldClockGlobe.Stroke = secondary; WorldClockCity.Foreground = secondary; WorldClockTime.Foreground = secondary;
-        TodoTitleLbl.Foreground = primary; TodoCountLbl.Foreground = secondary; TodoPlusIcon.Stroke = primary;
+        TodoTitleLbl.Foreground = primary; TodoCountLbl.Foreground = secondary;
+        RemindersSubtitleLbl.Foreground = secondary; ReminderQuickLbl.Foreground = secondary;
+        RemindersCountBadge.Background = GetSubtleSurfaceBrush();
+        TodoInputWrap.Background = cardBg; TodoInputWrap.BorderBrush = cardBd;
+        FocusShieldTitleLbl.Foreground = primary; FocusShieldSubLbl.Foreground = secondary;
+        FocusShieldManageBtn.Background = GetSubtleSurfaceBrush(); FocusShieldManageLbl.Foreground = primary;
         CalBigDayLbl.Foreground = primary; CalDowLbl.Foreground = primary; CalMonthLbl.Foreground = secondary; CalWeekLbl.Foreground = secondary;
         WeatherTempLbl.Foreground = primary; WeatherCondLbl.Foreground = secondary; WeatherHiLoLbl.Foreground = secondary; WeatherCardIcon.Stroke = primary;
         WeatherDivider.Background = GetSubtleSurfaceBrush();
@@ -2407,6 +2821,12 @@ public partial class NotchWindow : Window
         CaptureRecLbl.Foreground = primary;
         SitesHintLbl.Foreground = secondary; SiteNameInput.Foreground = primary; SiteUrlInput.Foreground = primary;
         NoteInput.Foreground = primary; NoteInput.CaretBrush = primary; NotePlaceholder.Foreground = secondary;
+        ClockPickerCard.Background = cardBg; ClockPickerCard.BorderBrush = cardBd;
+        ClockDialBg.Fill = GetSubtleSurfaceBrush(); ClockDialBg.Stroke = cardBd;
+        ClockColonLbl.Foreground = secondary; ClockDialModeLbl.Foreground = secondary; ClockDuePreviewLbl.Foreground = secondary;
+        ReminderSaveBtn.Background = IsLight ? new SolidColorBrush(Color.FromRgb(0x14, 0x15, 0x19)) : new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF2));
+        ReminderSaveLbl.Foreground = IsLight ? Brushes.White : new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x12));
+        RenderReminderClockUi();
         LyricCurrLbl.Foreground = primary; LyricPrevLbl.Foreground = secondary; LyricNextLbl.Foreground = secondary;
 
         foreach (var t in new[] { WifiTitleLbl, BtTitleLbl, CtrlMicTitle, CtrlFocusTitle, CtrlMuteTitle, CtrlBatPctLbl }) t.Foreground = primary;
@@ -2448,6 +2868,7 @@ public partial class NotchWindow : Window
         RebuildCalendarStrip(DateTime.Now);
         RebuildClipboardList();
         RebuildNotesList();
+        RebuildFocusShieldWidget();
         RebuildAppsGrid();
         RebuildSitesGrid();
     }
@@ -2503,6 +2924,58 @@ public partial class NotchWindow : Window
         ShellSheen.Opacity = fullImmersion ? 0.92 : 0.65;
     }
 
+    private void RebuildFocusShieldWidget()
+    {
+        if (FocusShieldRulesWrap == null) return;
+        FocusShieldRulesWrap.Children.Clear();
+
+        int count = _settings.FocusBlockedSites.Count + _settings.FocusBlockedApps.Count;
+        bool active = _settings.FocusBlockEnabled && count > 0;
+        FocusShieldBadge.Background = active
+            ? new SolidColorBrush(Color.FromArgb(0x28, 0xBF, 0x5A, 0xF2))
+            : GetSubtleSurfaceBrush();
+        FocusShieldBadgeLbl.Text = !_settings.FocusBlockEnabled
+            ? "Paused"
+            : _focus.IsRunning && count > 0 ? "Active" : count > 0 ? $"{count} rules" : "Empty";
+        FocusShieldBadgeLbl.Foreground = active
+            ? new SolidColorBrush(Color.FromRgb(0xD8, 0x9B, 0xFF))
+            : GetSecondaryBrush();
+
+        if (count == 0)
+        {
+            FocusShieldRulesWrap.Children.Add(new TextBlock
+            {
+                Text = "No blocked sites or apps yet",
+                FontSize = 10.5,
+                Foreground = GetSecondaryBrush()
+            });
+            return;
+        }
+
+        foreach (var item in _settings.FocusBlockedSites.Concat(_settings.FocusBlockedApps).Take(6))
+        {
+            FocusShieldRulesWrap.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                Background = GetSubtleSurfaceBrush(),
+                Padding = new Thickness(7, 2.5, 7, 2.5),
+                Margin = new Thickness(0, 0, 5, 5),
+                Child = new TextBlock { Text = item, FontSize = 10, Foreground = GetPrimaryBrush() }
+            });
+        }
+        if (count > 6)
+        {
+            FocusShieldRulesWrap.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                Background = GetSubtleSurfaceBrush(),
+                Padding = new Thickness(7, 2.5, 7, 2.5),
+                Margin = new Thickness(0, 0, 5, 5),
+                Child = new TextBlock { Text = $"+{count - 6} more", FontSize = 10, Foreground = GetSecondaryBrush() }
+            });
+        }
+    }
+
     // ── Top Icon Strip Active State ─────────────────────────────────────────
 
     private void UpdateTabUi(bool animate = true)
@@ -2510,6 +2983,7 @@ public partial class NotchWindow : Window
         MediaPanel.Visibility = _activeTab == ActiveTab.Media ? Visibility.Visible : Visibility.Collapsed;
         SitesPanel.Visibility = _activeTab == ActiveTab.Sites ? Visibility.Visible : Visibility.Collapsed;
         WidgetsPanel.Visibility = _activeTab == ActiveTab.Widgets ? Visibility.Visible : Visibility.Collapsed;
+        RemindersPanel.Visibility = _activeTab == ActiveTab.Reminders ? Visibility.Visible : Visibility.Collapsed;
         ControlsPanel.Visibility = _activeTab == ActiveTab.Controls ? Visibility.Visible : Visibility.Collapsed;
         ClipPanel.Visibility = _activeTab == ActiveTab.Clipboard ? Visibility.Visible : Visibility.Collapsed;
         AppsPanel.Visibility = _activeTab == ActiveTab.Apps ? Visibility.Visible : Visibility.Collapsed;
@@ -2529,6 +3003,10 @@ public partial class NotchWindow : Window
         NavWidgetsDot.Visibility = _activeTab == ActiveTab.Widgets ? Visibility.Visible : Visibility.Hidden;
         NavWidgetsDot.Background = activeBrush;
 
+        NavRemindersIco.Stroke = _activeTab == ActiveTab.Reminders ? activeBrush : dimBrush;
+        NavRemindersDot.Visibility = _activeTab == ActiveTab.Reminders ? Visibility.Visible : Visibility.Hidden;
+        NavRemindersDot.Background = activeBrush;
+
         NavControlsIco.Stroke = _activeTab == ActiveTab.Controls ? activeBrush : dimBrush;
         NavControlsDot.Visibility = _activeTab == ActiveTab.Controls ? Visibility.Visible : Visibility.Hidden;
         NavControlsDot.Background = activeBrush;
@@ -2542,6 +3020,7 @@ public partial class NotchWindow : Window
         NavAppsDot.Background = activeBrush;
 
         if (_activeTab == ActiveTab.Widgets) UpdatePerfDisplay();
+        if (_activeTab == ActiveTab.Reminders) RenderReminderClockUi();
         if (_activeTab == ActiveTab.Controls) { SyncAudioUi(); SyncBrightnessUi(); _powerPlan = PowerPlanService.GetActive(); UpdatePowerPlanUi(); _ = RefreshRadiosAsync(); }
         if (_activeTab == ActiveTab.Clipboard) RebuildClipboardList();
         if (_settings.Theme == NotchTheme.AlbumSync) ApplyAlbumSyncShell();
@@ -2587,6 +3066,7 @@ public partial class NotchWindow : Window
     private void TabMedia_Click(object sender, RoutedEventArgs e) { _activeTab = ActiveTab.Media; UpdateTabUi(); }
     private void TabSites_Click(object sender, RoutedEventArgs e) { _activeTab = ActiveTab.Sites; UpdateTabUi(); }
     private void TabWidgets_Click(object sender, RoutedEventArgs e) { _activeTab = ActiveTab.Widgets; UpdateTabUi(); }
+    private void TabReminders_Click(object sender, RoutedEventArgs e) { _activeTab = ActiveTab.Reminders; UpdateTabUi(); }
     private void TabControls_Click(object sender, RoutedEventArgs e) { _activeTab = ActiveTab.Controls; UpdateTabUi(); }
     private void TabClip_Click(object sender, RoutedEventArgs e) { _activeTab = ActiveTab.Clipboard; UpdateTabUi(); }
     private void TabApps_Click(object sender, RoutedEventArgs e) { _activeTab = ActiveTab.Apps; UpdateTabUi(); }
@@ -2614,9 +3094,10 @@ public partial class NotchWindow : Window
     private void PinBtn_Click(object sender, RoutedEventArgs e)
     {
         _isPinned = !_isPinned; UpdatePinUi();
+        UpdateFullscreenVisibility();
         if (_isPinned) { BringToTopmostNoActivate(); _edgeProbeTimer.Stop(); }
-        else if (_isHovered) _hoverWatchTimer.Start();
-        else _edgeProbeTimer.Start();
+        else if (_isHovered && !IsFullscreenHidden) _hoverWatchTimer.Start();
+        else if (!IsFullscreenHidden) _edgeProbeTimer.Start();
         UpdateTargets();
     }
 

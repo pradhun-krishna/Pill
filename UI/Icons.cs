@@ -63,6 +63,9 @@ public static class Icons
     public static readonly Geometry Layers = Make("M12 2L2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5");
     public static readonly Geometry Check = Make("M20 6L9 17l-5-5");
     public static readonly Geometry Trash = Make("M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14");
+    public static readonly Geometry Bell = Make("M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9ZM13.73 21a2 2 0 0 1-3.46 0");
+    public static readonly Geometry Shield = Make("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z");
+    public static readonly Geometry Clock = Make("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4v6l4 2");
     public static readonly Geometry Link = Make("M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71");
     public static readonly Geometry Image = Make("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM21 15l-5-5L5 21");
     public static readonly Geometry FileText = Make("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 13h8M8 17h5");

@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -17,8 +19,9 @@ public partial class SettingsWindow : Window
     private readonly Action _onQuit;
     private readonly Action? _onTestToast;
     private bool _hydrating;
+    private IReadOnlyList<InstalledAppEntry> _installedApps = Array.Empty<InstalledAppEntry>();
 
-    public SettingsWindow(AppSettings settings, LauncherService launcher, Action onChanged, Action onQuit, Action? onTestToast = null)
+    public SettingsWindow(AppSettings settings, LauncherService launcher, Action onChanged, Action onQuit, Action? onTestToast = null, string initialPage = "Appearance")
     {
         // Assign fields & set _hydrating = true BEFORE InitializeComponent() so
         // Slider.Minimum coercion during XAML parsing never dereferences null!
@@ -34,13 +37,22 @@ public partial class SettingsWindow : Window
         SideAppearanceIco.Data = Icons.Palette;
         SideRestingIco.Data = Icons.Timer;
         SideBehaviorIco.Data = Icons.Sliders;
+        SideFocusIco.Data = Icons.Shield;
         SideShortcutsIco.Data = Icons.Grid;
         SideSystemIco.Data = Icons.Settings;
 
         HydrateControls();
-        SelectPage("Appearance");
+        SelectPage(initialPage);
         UpdateRamBadge();
+        _ = LoadInstalledAppsAsync();
     }
+
+    private async Task LoadInstalledAppsAsync()
+    {
+        _installedApps = await InstalledAppsService.GetInstalledAppsAsync();
+    }
+
+    public void NavigateToPage(string tag) => SelectPage(tag);
 
     private void UpdateRamBadge()
     {
@@ -73,6 +85,8 @@ public partial class SettingsWindow : Window
         ChkPrivacyDots.IsChecked = _settings.ShowPrivacyDots;
         ChkSlim.IsChecked = _settings.SlimOnFullscreenOrMaximized;
         ChkGameStrip.IsChecked = _settings.GameStripOnFullscreen;
+        ChkFocusBlock.IsChecked = _settings.FocusBlockEnabled;
+        ChkFocusCloseApp.IsChecked = _settings.FocusCloseBlockedApps;
         ChkVolumeHud.IsChecked = _settings.ShowVolumeHud;
         ChkDeviceHuds.IsChecked = _settings.ShowDeviceHuds;
         ChkLockKeyHuds.IsChecked = _settings.ShowLockKeyHuds;
@@ -83,6 +97,9 @@ public partial class SettingsWindow : Window
         HighlightShapeCards();
         HighlightThemeSwatches();
         HighlightRestingFaces();
+        HighlightFsHideModeCards();
+        RebuildFsAppsSection();
+        RebuildFocusBlockerSections();
         RebuildMonitors();
         RebuildAppsList();
 
@@ -94,6 +111,7 @@ public partial class SettingsWindow : Window
         PageAppearance.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
         PageResting.Visibility = tag == "Resting" ? Visibility.Visible : Visibility.Collapsed;
         PageBehavior.Visibility = tag == "Behavior" ? Visibility.Visible : Visibility.Collapsed;
+        PageFocus.Visibility = tag == "Focus" ? Visibility.Visible : Visibility.Collapsed;
         PageShortcuts.Visibility = tag == "Shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         PageSystem.Visibility = tag == "System" ? Visibility.Visible : Visibility.Collapsed;
 
@@ -102,6 +120,7 @@ public partial class SettingsWindow : Window
             "Appearance" => "Appearance",
             "Resting" => "Resting Face",
             "Behavior" => "Behavior & Display",
+            "Focus" => "Focus Mode Blocker",
             "Shortcuts" => "Shortcuts & Apps",
             "System" => "System",
             _ => "Settings"
@@ -110,8 +129,10 @@ public partial class SettingsWindow : Window
         StyleSideBtn(NavAppearance, tag == "Appearance");
         StyleSideBtn(NavResting, tag == "Resting");
         StyleSideBtn(NavBehavior, tag == "Behavior");
+        StyleSideBtn(NavFocus, tag == "Focus");
         StyleSideBtn(NavShortcuts, tag == "Shortcuts");
         StyleSideBtn(NavSystem, tag == "System");
+        if (tag is "Behavior" or "Focus") RebuildRunningAppsPickers();
         UpdateRamBadge();
     }
 
@@ -345,6 +366,8 @@ public partial class SettingsWindow : Window
         _settings.ShowPrivacyDots = ChkPrivacyDots.IsChecked == true;
         _settings.SlimOnFullscreenOrMaximized = ChkSlim.IsChecked == true;
         _settings.GameStripOnFullscreen = ChkGameStrip.IsChecked == true;
+        _settings.FocusBlockEnabled = ChkFocusBlock.IsChecked == true;
+        _settings.FocusCloseBlockedApps = ChkFocusCloseApp.IsChecked == true;
         _settings.ShowVolumeHud = ChkVolumeHud.IsChecked == true;
         _settings.ShowDeviceHuds = ChkDeviceHuds.IsChecked == true;
         _settings.ShowLockKeyHuds = ChkLockKeyHuds.IsChecked == true;
@@ -384,6 +407,12 @@ public partial class SettingsWindow : Window
         _settings.HoverDelayMs = def.HoverDelayMs;
         _settings.SlimOnFullscreenOrMaximized = def.SlimOnFullscreenOrMaximized;
         _settings.GameStripOnFullscreen = def.GameStripOnFullscreen;
+        _settings.FullscreenHideMode = def.FullscreenHideMode;
+        _settings.FullscreenAppExceptions = new();
+        _settings.FocusBlockEnabled = def.FocusBlockEnabled;
+        _settings.FocusCloseBlockedApps = def.FocusCloseBlockedApps;
+        _settings.FocusBlockedApps = new();
+        _settings.FocusBlockedSites = new();
         _settings.ShowVolumeHud = def.ShowVolumeHud;
         _settings.ShowDeviceHuds = def.ShowDeviceHuds;
         _settings.ShowLockKeyHuds = def.ShowLockKeyHuds;
@@ -394,6 +423,407 @@ public partial class SettingsWindow : Window
         _settings.ShowPrivacyDots = def.ShowPrivacyDots;
         HydrateControls();
         SaveAndNotify();
+    }
+
+    private static readonly string[] CommonDistractingSites =
+    {
+        "youtube.com", "reddit.com", "x.com", "instagram.com", "tiktok.com", "twitch.tv", "netflix.com"
+    };
+
+    private void HighlightFsHideModeCards()
+    {
+        StyleSelectionCard(FsNeverHideCard, _settings.FullscreenHideMode == FullscreenHideMode.NeverHide);
+        StyleSelectionCard(FsAlwaysHideCard, _settings.FullscreenHideMode == FullscreenHideMode.AlwaysHide);
+        StyleSelectionCard(FsHideExceptCard, _settings.FullscreenHideMode == FullscreenHideMode.HideExceptSelected);
+        StyleSelectionCard(FsShowExceptCard, _settings.FullscreenHideMode == FullscreenHideMode.HideOnlySelected);
+
+        bool showApps = _settings.FullscreenHideMode is FullscreenHideMode.HideExceptSelected or FullscreenHideMode.HideOnlySelected;
+        FsAppsSection.Visibility = showApps ? Visibility.Visible : Visibility.Collapsed;
+        FsAppsHeaderLbl.Text = _settings.FullscreenHideMode == FullscreenHideMode.HideExceptSelected
+            ? "APPS WHERE NOTCH STAYS VISIBLE IN FULLSCREEN"
+            : "APPS THAT HIDE THE NOTCH IN FULLSCREEN";
+    }
+
+    private void FsHideMode_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is string s && Enum.TryParse<FullscreenHideMode>(s, out var mode))
+        {
+            _settings.FullscreenHideMode = mode;
+            HighlightFsHideModeCards();
+            RebuildFsAppsSection();
+            SaveAndNotify();
+        }
+    }
+
+    private void RebuildFsAppsSection()
+    {
+        FsSelectedAppsWrap.Children.Clear();
+        if (_settings.FullscreenAppExceptions.Count == 0)
+        {
+            FsSelectedAppsWrap.Children.Add(new TextBlock
+            {
+                Text = "No apps selected yet. Add an app below or pick from running apps.",
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.FromArgb(0x6E, 0xFF, 0xFF, 0xFF)),
+                Margin = new Thickness(0, 2, 0, 4)
+            });
+        }
+        else
+        {
+            foreach (var app in _settings.FullscreenAppExceptions.ToList())
+            {
+                AddChip(FsSelectedAppsWrap, $"{app}  ✕", Color.FromArgb(0x22, 0xFF, 0x45, 0x3A), Color.FromRgb(0xFF, 0x7A, 0x72), () =>
+                {
+                    _settings.FullscreenAppExceptions.RemoveAll(x => string.Equals(x, app, StringComparison.OrdinalIgnoreCase));
+                    RebuildFsAppsSection();
+                    RebuildRunningAppsPickers();
+                    SaveAndNotify();
+                });
+            }
+        }
+        RebuildRunningAppsPickers();
+    }
+
+    private void RebuildFocusBlockerSections()
+    {
+        FocusBlockedSitesWrap.Children.Clear();
+        if (_settings.FocusBlockedSites.Count == 0)
+        {
+            FocusBlockedSitesWrap.Children.Add(new TextBlock
+            {
+                Text = "No websites blocked yet. Add a domain above or click a quick preset.",
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.FromArgb(0x6E, 0xFF, 0xFF, 0xFF)),
+                Margin = new Thickness(0, 2, 0, 4)
+            });
+        }
+        else
+        {
+            foreach (var site in _settings.FocusBlockedSites.ToList())
+            {
+                AddChip(FocusBlockedSitesWrap, $"{site}  ✕", Color.FromArgb(0x28, 0xBF, 0x5A, 0xF2), Color.FromRgb(0xD8, 0x9B, 0xFF), () =>
+                {
+                    _settings.FocusBlockedSites.RemoveAll(x => string.Equals(x, site, StringComparison.OrdinalIgnoreCase));
+                    RebuildFocusBlockerSections();
+                    SaveAndNotify();
+                });
+            }
+        }
+
+        FocusQuickSitesWrap.Children.Clear();
+        foreach (var site in CommonDistractingSites)
+        {
+            if (_settings.FocusBlockedSites.Any(s => string.Equals(s, site, StringComparison.OrdinalIgnoreCase))) continue;
+            AddChip(FocusQuickSitesWrap, $"+ {site}", Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), () =>
+            {
+                AddBlockedSite(site);
+            });
+        }
+
+        FocusBlockedAppsWrap.Children.Clear();
+        if (_settings.FocusBlockedApps.Count == 0)
+        {
+            FocusBlockedAppsWrap.Children.Add(new TextBlock
+            {
+                Text = "No apps blocked yet. Type a process name, browse an .exe, or pick a running app.",
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.FromArgb(0x6E, 0xFF, 0xFF, 0xFF)),
+                Margin = new Thickness(0, 2, 0, 4)
+            });
+        }
+        else
+        {
+            foreach (var app in _settings.FocusBlockedApps.ToList())
+            {
+                AddChip(FocusBlockedAppsWrap, $"{app}  ✕", Color.FromArgb(0x28, 0xBF, 0x5A, 0xF2), Color.FromRgb(0xD8, 0x9B, 0xFF), () =>
+                {
+                    _settings.FocusBlockedApps.RemoveAll(x => string.Equals(x, app, StringComparison.OrdinalIgnoreCase));
+                    RebuildFocusBlockerSections();
+                    RebuildRunningAppsPickers();
+                    SaveAndNotify();
+                });
+            }
+        }
+
+        RebuildRunningAppsPickers();
+    }
+
+    private void RebuildRunningAppsPickers()
+    {
+        var running = FocusBlockerService.GetRunningAppNames();
+
+        FsRunningAppsWrap.Children.Clear();
+        foreach (var proc in running)
+        {
+            if (_settings.FullscreenAppExceptions.Any(x => string.Equals(x, proc, StringComparison.OrdinalIgnoreCase))) continue;
+            AddChip(FsRunningAppsWrap, $"+ {proc}", Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), () =>
+            {
+                AddFullscreenApp(proc);
+            });
+        }
+
+        FocusRunningAppsWrap.Children.Clear();
+        foreach (var proc in running)
+        {
+            if (_settings.FocusBlockedApps.Any(x => string.Equals(x, proc, StringComparison.OrdinalIgnoreCase))) continue;
+            AddChip(FocusRunningAppsWrap, $"+ {proc}", Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), () =>
+            {
+                AddBlockedApp(proc);
+            });
+        }
+    }
+
+    private void AddChip(WrapPanel panel, string text, Color bg, Color fg, Action onClick)
+    {
+        var btn = new Button
+        {
+            Style = (Style)FindResource("PillBtn"),
+            Background = new SolidColorBrush(bg),
+            Padding = new Thickness(9, 4, 9, 4),
+            Margin = new Thickness(0, 0, 6, 6),
+            Content = new TextBlock { Text = text, FontSize = 10.5, Foreground = new SolidColorBrush(fg) }
+        };
+        btn.Click += (_, _) => onClick();
+        panel.Children.Add(btn);
+    }
+
+    private void AddFullscreenApp(string raw)
+    {
+        string norm = FocusBlockerService.NormalizeAppName(raw);
+        if (string.IsNullOrWhiteSpace(norm)) return;
+        if (!_settings.FullscreenAppExceptions.Any(x => string.Equals(x, norm, StringComparison.OrdinalIgnoreCase)))
+        {
+            _settings.FullscreenAppExceptions.Add(norm);
+            RebuildFsAppsSection();
+            SaveAndNotify();
+        }
+    }
+
+    private void AddBlockedSite(string raw)
+    {
+        string domain = FocusBlockerService.NormalizeDomain(raw);
+        if (string.IsNullOrWhiteSpace(domain)) return;
+        if (!_settings.FocusBlockedSites.Any(x => string.Equals(x, domain, StringComparison.OrdinalIgnoreCase)))
+        {
+            _settings.FocusBlockedSites.Add(domain);
+            RebuildFocusBlockerSections();
+            SaveAndNotify();
+        }
+    }
+
+    private void AddBlockedApp(string raw)
+    {
+        string norm = FocusBlockerService.NormalizeAppName(raw);
+        if (string.IsNullOrWhiteSpace(norm)) return;
+        if (!_settings.FocusBlockedApps.Any(x => string.Equals(x, norm, StringComparison.OrdinalIgnoreCase)))
+        {
+            _settings.FocusBlockedApps.Add(norm);
+            RebuildFocusBlockerSections();
+            SaveAndNotify();
+        }
+    }
+
+    private string? BrowseExeProcessName(string title)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = title,
+            Filter = "Applications (*.exe)|*.exe|All files (*.*)|*.*"
+        };
+        return dlg.ShowDialog() == true ? Path.GetFileNameWithoutExtension(dlg.FileName) : null;
+    }
+
+    private string ResolveAppInputToProcess(string raw)
+    {
+        string trimmed = raw.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return "";
+
+        var exact = _installedApps.FirstOrDefault(a =>
+            string.Equals(a.DisplayName, trimmed, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a.ProcessName, trimmed, StringComparison.OrdinalIgnoreCase));
+        if (exact != null) return exact.ProcessName;
+
+        var prefix = _installedApps.Where(a => a.DisplayName.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+        if (prefix.Count == 1) return prefix[0].ProcessName;
+
+        return trimmed;
+    }
+
+    private void ShowAppSuggestions(Popup popup, StackPanel stack, string query, List<string> selected, Action<InstalledAppEntry> onPick)
+    {
+        if (_installedApps.Count == 0)
+        {
+            _ = LoadInstalledAppsAsync();
+            return;
+        }
+
+        var matches = InstalledAppsService.Filter(_installedApps, query, 28)
+            .Where(a => !selected.Any(s => string.Equals(FocusBlockerService.NormalizeAppName(s), a.ProcessName, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        stack.Children.Clear();
+        if (matches.Count == 0)
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = "No matching installed apps — press Enter to add custom name",
+                FontSize = 10.5,
+                Foreground = new SolidColorBrush(Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF)),
+                Margin = new Thickness(8, 6, 8, 6)
+            });
+            popup.IsOpen = true;
+            return;
+        }
+
+        foreach (var entry in matches)
+        {
+            var rowGrid = new Grid();
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var nameLbl = new TextBlock
+            {
+                Text = entry.DisplayName,
+                FontSize = 11.5,
+                Foreground = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF)),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(nameLbl, 0);
+
+            var procTag = new Border
+            {
+                CornerRadius = new CornerRadius(5),
+                Background = new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)),
+                Padding = new Thickness(6, 1.5, 6, 1.5),
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = $"{entry.ProcessName}.exe",
+                    FontSize = 9.5,
+                    Foreground = new SolidColorBrush(Color.FromArgb(0x9A, 0xFF, 0xFF, 0xFF))
+                }
+            };
+            Grid.SetColumn(procTag, 1);
+
+            rowGrid.Children.Add(nameLbl);
+            rowGrid.Children.Add(procTag);
+
+            var itemBtn = new Button
+            {
+                Style = (Style)FindResource("CardBtn"),
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(8, 6, 8, 6),
+                Margin = new Thickness(0, 1, 0, 1),
+                Content = rowGrid
+            };
+            var captured = entry;
+            itemBtn.Click += (_, _) => onPick(captured);
+            stack.Children.Add(itemBtn);
+        }
+
+        popup.IsOpen = true;
+    }
+
+    private void FsAppInput_GotFocus(object sender, RoutedEventArgs e)
+    {
+        ShowAppSuggestions(FsAppPopup, FsAppSuggestStack, FsAppInput.Text, _settings.FullscreenAppExceptions, entry =>
+        {
+            AddFullscreenApp(entry.ProcessName);
+            FsAppInput.Clear();
+            FsAppPopup.IsOpen = false;
+        });
+    }
+
+    private void FsAppInput_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        FsAppPlaceholder.Visibility = string.IsNullOrEmpty(FsAppInput.Text) ? Visibility.Visible : Visibility.Collapsed;
+        if (!FsAppInput.IsKeyboardFocused) return;
+        ShowAppSuggestions(FsAppPopup, FsAppSuggestStack, FsAppInput.Text, _settings.FullscreenAppExceptions, entry =>
+        {
+            AddFullscreenApp(entry.ProcessName);
+            FsAppInput.Clear();
+            FsAppPopup.IsOpen = false;
+        });
+    }
+
+    private void FsAddApp_Click(object sender, RoutedEventArgs e)
+    {
+        AddFullscreenApp(ResolveAppInputToProcess(FsAppInput.Text));
+        FsAppInput.Clear();
+        FsAppPopup.IsOpen = false;
+    }
+
+    private void FsAppInput_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { FsAddApp_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.Escape) { FsAppPopup.IsOpen = false; }
+    }
+
+    private void FsBrowseApp_Click(object sender, RoutedEventArgs e)
+    {
+        var name = BrowseExeProcessName("Select application for fullscreen exception");
+        if (!string.IsNullOrEmpty(name)) AddFullscreenApp(name);
+    }
+
+    private void FocusAddSite_Click(object sender, RoutedEventArgs e)
+    {
+        AddBlockedSite(FocusSiteInput.Text);
+        FocusSiteInput.Clear();
+    }
+
+    private void FocusSiteInput_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { FocusAddSite_Click(sender, e); e.Handled = true; }
+    }
+
+    private void FocusAppInput_GotFocus(object sender, RoutedEventArgs e)
+    {
+        ShowAppSuggestions(FocusAppPopup, FocusAppSuggestStack, FocusAppInput.Text, _settings.FocusBlockedApps, entry =>
+        {
+            AddBlockedApp(entry.ProcessName);
+            FocusAppInput.Clear();
+            FocusAppPopup.IsOpen = false;
+        });
+    }
+
+    private void FocusAppInput_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        FocusAppPlaceholder.Visibility = string.IsNullOrEmpty(FocusAppInput.Text) ? Visibility.Visible : Visibility.Collapsed;
+        if (!FocusAppInput.IsKeyboardFocused) return;
+        ShowAppSuggestions(FocusAppPopup, FocusAppSuggestStack, FocusAppInput.Text, _settings.FocusBlockedApps, entry =>
+        {
+            AddBlockedApp(entry.ProcessName);
+            FocusAppInput.Clear();
+            FocusAppPopup.IsOpen = false;
+        });
+    }
+
+    private void FocusAddApp_Click(object sender, RoutedEventArgs e)
+    {
+        AddBlockedApp(ResolveAppInputToProcess(FocusAppInput.Text));
+        FocusAppInput.Clear();
+        FocusAppPopup.IsOpen = false;
+    }
+
+    private void FocusAppInput_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { FocusAddApp_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.Escape) { FocusAppPopup.IsOpen = false; }
+    }
+
+    private void FocusBrowseApp_Click(object sender, RoutedEventArgs e)
+    {
+        var name = BrowseExeProcessName("Select application to block during Focus Mode");
+        if (!string.IsNullOrEmpty(name)) AddBlockedApp(name);
+    }
+
+    private void RefreshRunningApps_Click(object sender, RoutedEventArgs e)
+    {
+        RebuildRunningAppsPickers();
+        _ = LoadInstalledAppsAsync();
     }
 
     private void ReplayGuide_Click(object sender, RoutedEventArgs e)

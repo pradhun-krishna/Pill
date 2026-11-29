@@ -34,6 +34,14 @@ public enum RestingFace
     Minimal
 }
 
+public enum FullscreenHideMode
+{
+    NeverHide,
+    AlwaysHide,
+    HideExceptSelected,
+    HideOnlySelected
+}
+
 public sealed class AppSettings
 {
     public NotchShape Shape { get; set; } = NotchShape.Notch;
@@ -47,6 +55,14 @@ public sealed class AppSettings
 
     public bool SlimOnFullscreenOrMaximized { get; set; } = true;
     public bool GameStripOnFullscreen { get; set; } = false;
+    public FullscreenHideMode FullscreenHideMode { get; set; } = FullscreenHideMode.NeverHide;
+    public List<string> FullscreenAppExceptions { get; set; } = new();
+
+    public bool FocusBlockEnabled { get; set; } = true;
+    public bool FocusCloseBlockedApps { get; set; } = false;
+    public List<string> FocusBlockedApps { get; set; } = new();
+    public List<string> FocusBlockedSites { get; set; } = new();
+
     public bool ShowVolumeHud { get; set; } = true;
     public bool ShowDeviceHuds { get; set; } = true;
     public bool ShowLockKeyHuds { get; set; } = true;
@@ -69,7 +85,11 @@ public sealed class AppSettings
             if (File.Exists(ConfigPath))
             {
                 var json = File.ReadAllText(ConfigPath);
-                return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+                var loaded = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+                loaded.FullscreenAppExceptions ??= new();
+                loaded.FocusBlockedApps ??= new();
+                loaded.FocusBlockedSites ??= new();
+                return loaded;
             }
         }
         catch { }

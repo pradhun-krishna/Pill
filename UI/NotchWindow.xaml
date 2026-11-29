@@ -234,11 +234,18 @@
                                 <Border x:Name="NavSitesDot" Width="3.5" Height="3.5" CornerRadius="1" Background="#FFFFFFFF" Margin="0,3,0,0" HorizontalAlignment="Center" Visibility="Hidden"/>
                             </StackPanel>
                         </Button>
-                        <!-- Tab 3: Widgets (Calendar, Focus Ring, Weather, Sparklines / Clock & To-Do) -->
-                        <Button Style="{StaticResource IconBtn}" Width="30" Height="28" Margin="0,0,4,0" ToolTip="Widgets" Click="TabWidgets_Click">
+                        <!-- Tab 3: Widgets (Calendar, Focus Ring, Weather, Sparklines / Clock & Focus Shield) -->
+                        <Button Style="{StaticResource IconBtn}" Width="30" Height="28" Margin="0,0,3,0" ToolTip="Widgets" Click="TabWidgets_Click">
                             <StackPanel HorizontalAlignment="Center">
                                 <Viewbox Width="14.5" Height="14.5"><Path x:Name="NavWidgetsIco" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                                 <Border x:Name="NavWidgetsDot" Width="3.5" Height="3.5" CornerRadius="1" Background="#FFFFFFFF" Margin="0,3,0,0" HorizontalAlignment="Center" Visibility="Hidden"/>
+                            </StackPanel>
+                        </Button>
+                        <!-- Tab 4: Reminders -->
+                        <Button Style="{StaticResource IconBtn}" Width="30" Height="28" Margin="0,0,3,0" ToolTip="Reminders" Click="TabReminders_Click">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Viewbox Width="14.5" Height="14.5"><Path x:Name="NavRemindersIco" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
+                                <Border x:Name="NavRemindersDot" Width="3.5" Height="3.5" CornerRadius="1" Background="#FFFFFFFF" Margin="0,3,0,0" HorizontalAlignment="Center" Visibility="Hidden"/>
                             </StackPanel>
                         </Button>
                         <!-- Tab 3: Control Center -->
@@ -501,9 +508,14 @@
                                         </Grid.RowDefinitions>
                                         <Grid Grid.Row="0">
                                             <TextBlock x:Name="MiniFocusLabel" Text="Focus timer" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="12.5" FontWeight="SemiBold" Foreground="#F4FFFFFF"/>
-                                            <Button Style="{StaticResource IconBtn}" Width="18" Height="18" HorizontalAlignment="Right" ToolTip="Reset Timer" Click="FocusReset_Click">
-                                                <Viewbox Width="9.5" Height="9.5"><Path x:Name="FocusResetIcon" Stroke="#88FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
-                                            </Button>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Button x:Name="FocusBlockBtn" Style="{StaticResource IconBtn}" Width="18" Height="18" Margin="0,0,2,0" ToolTip="Focus Blocker (Websites &amp; Apps)" Click="FocusBlockSettings_Click">
+                                                    <Viewbox Width="9.5" Height="9.5"><Path x:Name="FocusShieldIcon" Stroke="#88FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
+                                                </Button>
+                                                <Button Style="{StaticResource IconBtn}" Width="18" Height="18" ToolTip="Reset Timer" Click="FocusReset_Click">
+                                                    <Viewbox Width="9.5" Height="9.5"><Path x:Name="FocusResetIcon" Stroke="#88FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
+                                                </Button>
+                                            </StackPanel>
                                         </Grid>
                                         <TextBlock x:Name="MiniFocusBtnLbl" Grid.Row="1" Text="25 + 5 min" FontSize="10.5" Foreground="#88FFFFFF" Margin="0,1,0,7"/>
                                         <StackPanel Grid.Row="2" Orientation="Horizontal">
@@ -637,32 +649,31 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Top-Right: To-Do Checklist -->
-                            <Border x:Name="WidgetTodoCard" Grid.Row="0" Grid.Column="2" Grid.RowSpan="3" CornerRadius="16" Background="{StaticResource FrostFaceDark}" BorderBrush="{StaticResource FrostRimDark}" BorderThickness="1" Padding="14,10">
+                            <!-- Top-Right: Focus Shield Summary (Websites & Apps Blocker) -->
+                            <Border x:Name="WidgetTodoCard" Grid.Row="0" Grid.Column="2" Grid.RowSpan="3" CornerRadius="16" Background="{StaticResource FrostFaceDark}" BorderBrush="{StaticResource FrostRimDark}" BorderThickness="1" Padding="14,11">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="24"/>
+                                        <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
                                     <Grid Grid.Row="0">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock x:Name="TodoTitleLbl" Text="To do" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="12.5" FontWeight="SemiBold" Foreground="#E8FFFFFF"/>
-                                            <TextBlock x:Name="TodoCountLbl" Text="0" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="12.5" FontWeight="Bold" Foreground="#88FFFFFF" Margin="6,0,0,0"/>
+                                            <Viewbox Width="13" Height="13" Margin="0,0,6,0"><Path x:Name="FocusShieldCardIco" Stroke="#BF5AF2" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
+                                            <TextBlock x:Name="FocusShieldTitleLbl" Text="Focus Shield" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="12.5" FontWeight="SemiBold" Foreground="#E8FFFFFF"/>
                                         </StackPanel>
-                                        <Button x:Name="TodoAddToggleBtn" Style="{StaticResource IconBtn}" Width="22" Height="22" Background="#16FFFFFF" HorizontalAlignment="Right" ToolTip="Add task" Click="TodoAddToggle_Click">
-                                            <Viewbox Width="10.5" Height="10.5"><Path x:Name="TodoPlusIcon" Stroke="#E8FFFFFF" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
-                                        </Button>
+                                        <Border x:Name="FocusShieldBadge" CornerRadius="7" Background="#24BF5AF2" Padding="7,2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock x:Name="FocusShieldBadgeLbl" Text="Ready" FontSize="9.5" FontWeight="SemiBold" Foreground="#D89BFF"/>
+                                        </Border>
                                     </Grid>
-                                    <Border x:Name="TodoInputWrap" Grid.Row="1" CornerRadius="8" Background="#1AFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1" Height="28" Padding="8,0" VerticalAlignment="Top" Margin="0,8,0,0" Visibility="Collapsed">
-                                        <Grid>
-                                            <TextBox x:Name="NoteInput" Background="Transparent" BorderThickness="0" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF" FontSize="11.5" VerticalContentAlignment="Center"
-                                                     PreviewMouseDown="NoteInput_PreviewMouseDown" LostFocus="NoteInput_LostFocus" KeyDown="NoteInput_KeyDown"/>
-                                            <TextBlock x:Name="NotePlaceholder" Text="Type task &amp; press Enter…" FontSize="11" Foreground="#70FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                                        </Grid>
-                                    </Border>
-                                    <ScrollViewer x:Name="TodoListScroll" Grid.Row="1" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                        <StackPanel x:Name="NotesListStack"/>
+                                    <TextBlock x:Name="FocusShieldSubLbl" Grid.Row="1" Text="Blocks distracting websites &amp; apps while Focus Timer runs" FontSize="10.5" Foreground="#78FFFFFF" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <WrapPanel x:Name="FocusShieldRulesWrap"/>
                                     </ScrollViewer>
+                                    <Button x:Name="FocusShieldManageBtn" Grid.Row="3" Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="10,5" Margin="0,8,0,0" HorizontalAlignment="Left" Click="FocusBlockSettings_Click">
+                                        <TextBlock x:Name="FocusShieldManageLbl" Text="Manage Blocked Sites &amp; Apps" FontSize="10" Foreground="#F0FFFFFF"/>
+                                    </Button>
                                 </Grid>
                             </Border>
 
@@ -708,9 +719,155 @@
                         <Button x:Name="WidgetFlipBtn" Style="{StaticResource IconBtn}" Width="34" Height="34"
                                 Background="#EB1B1C22" BorderBrush="#3AFFFFFF" BorderThickness="1.2"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                                ToolTip="Switch Widgets Page (Calendar &amp; Stats ↔ Clock &amp; To-Do)" Click="WidgetFlip_Click">
+                                ToolTip="Switch Widgets Page (Calendar &amp; Stats ↔ Clock &amp; Focus Shield)" Click="WidgetFlip_Click">
                             <Viewbox Width="14" Height="14"><Path x:Name="WidgetFlipIcon" Stroke="#F0FFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
                         </Button>
+                    </Grid>
+
+                    <!-- ═══ VIEW 2B: DEDICATED EXACT-TIME REMINDERS TAB ═══ -->
+                    <Grid x:Name="RemindersPanel" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Header Row -->
+                        <Grid Grid.Row="0" Margin="0,0,0,7">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="TodoTitleLbl" Text="Reminders" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="13.5" FontWeight="SemiBold" Foreground="#F4FFFFFF"/>
+                                <Border x:Name="RemindersCountBadge" CornerRadius="7" Background="#1CFFFFFF" Padding="6,1.5" Margin="7,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TodoCountLbl" Text="0" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="#C8FFFFFF"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock x:Name="RemindersSubtitleLbl" Text="Exact-time Dynamic Island alerts" FontSize="10.5" Foreground="#72FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <!-- Always-Ready Reminder Composer -->
+                        <Border x:Name="TodoInputWrap" Grid.Row="1" CornerRadius="12" Background="{StaticResource FrostFaceDark}" BorderBrush="{StaticResource FrostRimDark}" BorderThickness="1" Padding="10,7" Margin="0,0,0,8">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="6"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Grid.Column="0">
+                                        <TextBox x:Name="NoteInput" Background="Transparent" BorderThickness="0" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF" FontSize="12" VerticalContentAlignment="Center"
+                                                 PreviewMouseDown="NoteInput_PreviewMouseDown" LostFocus="NoteInput_LostFocus" KeyDown="NoteInput_KeyDown"/>
+                                        <TextBlock x:Name="NotePlaceholder" Text="Remind me to…" FontSize="11.5" Foreground="#6CFFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    </Grid>
+                                    <Button x:Name="ReminderClockBtn" Grid.Column="2" Style="{StaticResource PillBtn}" Background="#24FF9F0A" BorderBrush="#48FF9F0A" BorderThickness="1" Padding="10,4"
+                                            ToolTip="Open interactive clock picker" Click="ReminderClockToggle_Click">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Viewbox Width="11.5" Height="11.5" Margin="0,0,5,0" VerticalAlignment="Center">
+                                                <Path x:Name="ReminderClockIco" Stroke="#FFAE34" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            </Viewbox>
+                                            <TextBlock x:Name="ReminderClockLbl" Text="8:00 PM" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#FFAE34" Typography.NumeralAlignment="Tabular"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="ReminderSaveBtn" Grid.Column="4" Style="{StaticResource PillBtn}" Background="#F2FFFFFF" Padding="12,4" Click="ReminderSave_Click">
+                                        <TextBlock x:Name="ReminderSaveLbl" Text="Set" FontSize="10.5" Foreground="#0E0E12"/>
+                                    </Button>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="ReminderQuickLbl" Text="Quick:" FontSize="10" Foreground="#66FFFFFF" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <Button Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="7,2" Margin="0,0,4,0" Tag="+5m" Click="ReminderPreset_Click"><TextBlock Text="+5m" FontSize="9.5" Foreground="#E4FFFFFF"/></Button>
+                                    <Button Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="7,2" Margin="0,0,4,0" Tag="+15m" Click="ReminderPreset_Click"><TextBlock Text="+15m" FontSize="9.5" Foreground="#E4FFFFFF"/></Button>
+                                    <Button Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="7,2" Margin="0,0,4,0" Tag="+30m" Click="ReminderPreset_Click"><TextBlock Text="+30m" FontSize="9.5" Foreground="#E4FFFFFF"/></Button>
+                                    <Button Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="7,2" Margin="0,0,4,0" Tag="+1h" Click="ReminderPreset_Click"><TextBlock Text="+1h" FontSize="9.5" Foreground="#E4FFFFFF"/></Button>
+                                    <Button Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="7,2" Tag="9:00 am" Click="ReminderPreset_Click"><TextBlock Text="9:00 AM" FontSize="9.5" Foreground="#E4FFFFFF"/></Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Interactive Analog & Stepper Clock Picker (toggled by ReminderClockBtn) -->
+                        <Border x:Name="ClockPickerCard" Grid.Row="2" CornerRadius="14" Background="{StaticResource FrostFaceDark}" BorderBrush="{StaticResource FrostRimDark}" BorderThickness="1" Padding="14,10" Visibility="Collapsed">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Left: Interactive Circular Analog Clock Dial -->
+                                <Canvas x:Name="ClockDialCanvas" Grid.Column="0" Width="140" Height="140" Background="Transparent" Cursor="Hand" VerticalAlignment="Center"
+                                        MouseLeftButtonDown="ClockDial_MouseDown" MouseMove="ClockDial_MouseMove" MouseLeftButtonUp="ClockDial_MouseUp">
+                                    <Ellipse x:Name="ClockDialBg" Width="140" Height="140" Fill="#12FFFFFF" Stroke="#22FFFFFF" StrokeThickness="1"/>
+                                    <Line x:Name="ClockHandLine" X1="70" Y1="70" X2="70" Y2="22" Stroke="#FF9F0A" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False"/>
+                                    <Ellipse x:Name="ClockHandDot" Width="24" Height="24" Fill="#FF9F0A" IsHitTestVisible="False"/>
+                                    <Ellipse x:Name="ClockCenterDot" Canvas.Left="67" Canvas.Top="67" Width="6" Height="6" Fill="#FF9F0A" IsHitTestVisible="False"/>
+                                    <Canvas x:Name="ClockDialLabelsCanvas" Width="140" Height="140" IsHitTestVisible="False"/>
+                                </Canvas>
+
+                                <!-- Right: Digital Hour:Minute Steppers + AM/PM + Confirm -->
+                                <Grid Grid.Column="2" VerticalAlignment="Center">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock x:Name="ClockDialModeLbl" Grid.Row="0" Text="DRAG OR CLICK DIAL · HOUR" FontSize="9.5" FontWeight="Bold" Foreground="#78FFFFFF" Margin="0,0,0,8"/>
+
+                                    <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
+                                        <!-- Hour Stepper -->
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Button Style="{StaticResource IconBtn}" Width="28" Height="18" Click="ClockHourUp_Click" ToolTip="Hour +1">
+                                                <TextBlock Text="▲" FontSize="8.5" Foreground="#A0FFFFFF"/>
+                                            </Button>
+                                            <Button x:Name="ClockHourBtn" Style="{StaticResource PillBtn}" Width="46" Height="36" Background="#2EFF9F0A" BorderBrush="#66FF9F0A" BorderThickness="1"
+                                                    Click="ClockSelectHourMode_Click" MouseWheel="ClockHour_MouseWheel" ToolTip="Scroll or click to pick hour on dial">
+                                                <TextBlock x:Name="ClockHourLbl" Text="08" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="19" FontWeight="Bold" Foreground="#FFFFFFFF" Typography.NumeralAlignment="Tabular"/>
+                                            </Button>
+                                            <Button Style="{StaticResource IconBtn}" Width="28" Height="18" Click="ClockHourDown_Click" ToolTip="Hour -1">
+                                                <TextBlock Text="▼" FontSize="8.5" Foreground="#A0FFFFFF"/>
+                                            </Button>
+                                        </StackPanel>
+
+                                        <TextBlock x:Name="ClockColonLbl" Text=":" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="20" FontWeight="Bold" Foreground="#88FFFFFF" VerticalAlignment="Center" Margin="5,0,5,2"/>
+
+                                        <!-- Minute Stepper -->
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <Button Style="{StaticResource IconBtn}" Width="28" Height="18" Click="ClockMinUp_Click" ToolTip="Minute +1">
+                                                <TextBlock Text="▲" FontSize="8.5" Foreground="#A0FFFFFF"/>
+                                            </Button>
+                                            <Button x:Name="ClockMinBtn" Style="{StaticResource PillBtn}" Width="46" Height="36" Background="#14FFFFFF" BorderBrush="#24FFFFFF" BorderThickness="1"
+                                                    Click="ClockSelectMinMode_Click" MouseWheel="ClockMin_MouseWheel" ToolTip="Scroll or click to pick minute on dial">
+                                                <TextBlock x:Name="ClockMinLbl" Text="00" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="19" FontWeight="Bold" Foreground="#E0FFFFFF" Typography.NumeralAlignment="Tabular"/>
+                                            </Button>
+                                            <Button Style="{StaticResource IconBtn}" Width="28" Height="18" Click="ClockMinDown_Click" ToolTip="Minute -1">
+                                                <TextBlock Text="▼" FontSize="8.5" Foreground="#A0FFFFFF"/>
+                                            </Button>
+                                        </StackPanel>
+
+                                        <!-- AM / PM Toggle -->
+                                        <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
+                                            <Button x:Name="ClockAmBtn" Style="{StaticResource PillBtn}" Width="38" Height="22" Margin="0,0,0,4" Background="#16FFFFFF" Click="ClockAm_Click">
+                                                <TextBlock x:Name="ClockAmLbl" Text="AM" FontSize="10" FontWeight="Bold" Foreground="#B8FFFFFF"/>
+                                            </Button>
+                                            <Button x:Name="ClockPmBtn" Style="{StaticResource PillBtn}" Width="38" Height="22" Background="#FF9F0A" Click="ClockPm_Click">
+                                                <TextBlock x:Name="ClockPmLbl" Text="PM" FontSize="10" FontWeight="Bold" Foreground="#0E0E12"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Grid Grid.Row="2">
+                                        <TextBlock x:Name="ClockDuePreviewLbl" Text="Today at 8:00 PM" FontSize="10.5" Foreground="#9AFFFFFF" VerticalAlignment="Center"/>
+                                        <Button x:Name="ClockDoneBtn" Style="{StaticResource PillBtn}" HorizontalAlignment="Right" Background="#FF9F0A" Padding="12,4" Click="ReminderClockDone_Click">
+                                            <TextBlock Text="Done" FontSize="10.5" Foreground="#0E0E12"/>
+                                        </Button>
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Scheduled Reminders List -->
+                        <ScrollViewer x:Name="TodoListScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="NotesListStack"/>
+                        </ScrollViewer>
                     </Grid>
 
                     <!-- ═══ VIEW 3: NOTCHPIXEL CONTROL CENTER (EXACT REF SCREENSHOT 2!) ═══ -->

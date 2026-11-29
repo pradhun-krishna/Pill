@@ -169,6 +169,14 @@
                                 <TextBlock Text="Behavior &amp; HUDs" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button x:Name="NavFocus" Style="{StaticResource SideNavBtn}" Margin="0,0,0,3" Click="Nav_Click" Tag="Focus">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="20" Height="20" CornerRadius="5.5" Background="#BF5AF2" Margin="0,0,9,0">
+                                    <Viewbox Width="11" Height="11"><Path x:Name="SideFocusIco" Stroke="#FFFFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
+                                </Border>
+                                <TextBlock Text="Focus Blocker" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="NavShortcuts" Style="{StaticResource SideNavBtn}" Margin="0,0,0,3" Click="Nav_Click" Tag="Shortcuts">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Border Width="20" Height="20" CornerRadius="5.5" Background="#30D158" Margin="0,0,9,0">
@@ -466,8 +474,8 @@
                                 <StackPanel>
                                     <Grid Margin="0,0,0,12">
                                         <StackPanel>
-                                            <TextBlock Text="Slim Line on Fullscreen &amp; Maximized" FontSize="12" FontWeight="Medium" Foreground="#E8FFFFFF"/>
-                                            <TextBlock Text="Shrinks to a thin top-edge hairline so browser tabs stay unobstructed" FontSize="10.5" Foreground="#6AFFFFFF"/>
+                                            <TextBlock Text="Slim Line on Maximized Windows" FontSize="12" FontWeight="Medium" Foreground="#E8FFFFFF"/>
+                                            <TextBlock Text="Shrinks to a thin top-edge hairline for maximized apps so browser tabs stay clear" FontSize="10.5" Foreground="#6AFFFFFF"/>
                                         </StackPanel>
                                         <CheckBox x:Name="ChkSlim" Style="{StaticResource IosSwitch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ToggleSetting_Click"/>
                                     </Grid>
@@ -487,6 +495,77 @@
                                         </StackPanel>
                                         <CheckBox x:Name="ChkVolumeHud" Style="{StaticResource IosSwitch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ToggleSetting_Click"/>
                                     </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="FULLSCREEN NOTCH / DYNAMIC ISLAND VISIBILITY" FontSize="10" FontWeight="Bold" Foreground="#62FFFFFF" Margin="2,0,0,8"/>
+                            <UniformGrid Columns="2" Margin="0,0,0,10">
+                                <Button x:Name="FsNeverHideCard" Style="{StaticResource CardBtn}" Margin="0,0,8,8" Padding="12,10" Click="FsHideMode_Click" Tag="NeverHide">
+                                    <StackPanel>
+                                        <TextBlock Text="Don't Hide" FontSize="12" FontWeight="SemiBold" Foreground="#F0FFFFFF"/>
+                                        <TextBlock Text="Keep notch / dynamic island visible in fullscreen" FontSize="10" Foreground="#70FFFFFF" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="FsAlwaysHideCard" Style="{StaticResource CardBtn}" Margin="0,0,0,8" Padding="12,10" Click="FsHideMode_Click" Tag="AlwaysHide">
+                                    <StackPanel>
+                                        <TextBlock Text="Always Hide" FontSize="12" FontWeight="SemiBold" Foreground="#F0FFFFFF"/>
+                                        <TextBlock Text="Hide notch in all fullscreen apps" FontSize="10" Foreground="#70FFFFFF" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="FsHideExceptCard" Style="{StaticResource CardBtn}" Margin="0,0,8,0" Padding="12,10" Click="FsHideMode_Click" Tag="HideExceptSelected">
+                                    <StackPanel>
+                                        <TextBlock Text="Always Hide Except Selected" FontSize="12" FontWeight="SemiBold" Foreground="#F0FFFFFF"/>
+                                        <TextBlock Text="Hide in fullscreen unless app is listed" FontSize="10" Foreground="#70FFFFFF" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="FsShowExceptCard" Style="{StaticResource CardBtn}" Padding="12,10" Click="FsHideMode_Click" Tag="HideOnlySelected">
+                                    <StackPanel>
+                                        <TextBlock Text="Don't Hide Except Selected" FontSize="12" FontWeight="SemiBold" Foreground="#F0FFFFFF"/>
+                                        <TextBlock Text="Keep notch visible unless listed app is fullscreen" FontSize="10" Foreground="#70FFFFFF" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </UniformGrid>
+
+                            <Border x:Name="FsAppsSection" CornerRadius="13" Background="#0BFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" Padding="14,12" Margin="0,0,0,16" Visibility="Collapsed">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <TextBlock x:Name="FsAppsHeaderLbl" Text="SELECTED FULLSCREEN APPS" FontSize="10" FontWeight="Bold" Foreground="#78FFFFFF" VerticalAlignment="Center"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="9,3.5" Margin="0,0,6,0" Click="FsBrowseApp_Click">
+                                                <TextBlock Text="+ Browse .exe" FontSize="10" Foreground="#F0FFFFFF"/>
+                                            </Button>
+                                            <Button Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="9,3.5" Click="RefreshRunningApps_Click">
+                                                <TextBlock Text="Refresh" FontSize="10" Foreground="#C8FFFFFF"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border x:Name="FsAppInputBox" Grid.Column="0" CornerRadius="8" Background="#16FFFFFF" BorderBrush="#24FFFFFF" BorderThickness="1" Padding="9,5">
+                                            <Grid>
+                                                <TextBox x:Name="FsAppInput" Background="Transparent" BorderThickness="0" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF" FontSize="11.5"
+                                                         GotKeyboardFocus="FsAppInput_GotFocus" TextChanged="FsAppInput_TextChanged" KeyDown="FsAppInput_KeyDown"/>
+                                                <TextBlock x:Name="FsAppPlaceholder" Text="Search installed apps (Chrome, VLC, Code…)" FontSize="11" Foreground="#66FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                            </Grid>
+                                        </Border>
+                                        <Popup x:Name="FsAppPopup" PlacementTarget="{Binding ElementName=FsAppInputBox}" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" StaysOpen="False">
+                                            <Border Width="340" MaxHeight="210" CornerRadius="10" Background="#15171F" BorderBrush="#30FFFFFF" BorderThickness="1" Padding="4">
+                                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                    <StackPanel x:Name="FsAppSuggestStack"/>
+                                                </ScrollViewer>
+                                            </Border>
+                                        </Popup>
+                                        <Button Grid.Column="2" Style="{StaticResource PillBtn}" Background="#F0FFFFFF" Padding="12,5" Click="FsAddApp_Click">
+                                            <TextBlock Text="Add" FontSize="10.5" Foreground="#0E0E12"/>
+                                        </Button>
+                                    </Grid>
+                                    <WrapPanel x:Name="FsSelectedAppsWrap" Margin="0,0,0,8"/>
+                                    <TextBlock Text="RUNNING APPS (CLICK TO ADD)" FontSize="9.5" FontWeight="Bold" Foreground="#58FFFFFF" Margin="0,2,0,6"/>
+                                    <WrapPanel x:Name="FsRunningAppsWrap"/>
                                 </StackPanel>
                             </Border>
 
@@ -550,6 +629,95 @@
                                         </StackPanel>
                                         <StackPanel x:Name="MonitorListStack" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                     </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ═══ PAGE 3B: FOCUS BLOCKER ═══ -->
+                        <StackPanel x:Name="PageFocus" Visibility="Collapsed">
+                            <TextBlock Text="FOCUS MODE PROTECTION" FontSize="10" FontWeight="Bold" Foreground="#62FFFFFF" Margin="2,0,0,8"/>
+                            <Border CornerRadius="13" Background="#0BFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" Padding="16,12" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <TextBlock Text="Block Distracting Websites &amp; Apps" FontSize="12" FontWeight="Medium" Foreground="#E8FFFFFF"/>
+                                            <TextBlock Text="Enforce blocklists automatically whenever Focus Timer is running" FontSize="10.5" Foreground="#6AFFFFFF"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="ChkFocusBlock" Style="{StaticResource IosSwitch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ToggleSetting_Click"/>
+                                    </Grid>
+                                    <Border Height="1" Background="#10FFFFFF" Margin="0,0,0,12"/>
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="Force Close Blocked Apps" FontSize="12" FontWeight="Medium" Foreground="#E8FFFFFF"/>
+                                            <TextBlock Text="Close blocked app windows instead of minimizing them (sites close active tab)" FontSize="10.5" Foreground="#6AFFFFFF"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="ChkFocusCloseApp" Style="{StaticResource IosSwitch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ToggleSetting_Click"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="BLOCKED WEBSITES" FontSize="10" FontWeight="Bold" Foreground="#62FFFFFF" Margin="2,0,0,8"/>
+                            <Border CornerRadius="13" Background="#0BFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" Padding="14,12" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" CornerRadius="8" Background="#16FFFFFF" BorderBrush="#24FFFFFF" BorderThickness="1" Padding="9,5">
+                                            <TextBox x:Name="FocusSiteInput" Background="Transparent" BorderThickness="0" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF" FontSize="11.5" KeyDown="FocusSiteInput_KeyDown"/>
+                                        </Border>
+                                        <Button Grid.Column="2" Style="{StaticResource PillBtn}" Background="#BF5AF2" Padding="12,5" Click="FocusAddSite_Click">
+                                            <TextBlock Text="Block Site" FontSize="10.5" Foreground="#FFFFFFFF"/>
+                                        </Button>
+                                    </Grid>
+                                    <WrapPanel x:Name="FocusBlockedSitesWrap" Margin="0,0,0,8"/>
+                                    <TextBlock Text="QUICK ADD COMMON SITES" FontSize="9.5" FontWeight="Bold" Foreground="#58FFFFFF" Margin="0,2,0,6"/>
+                                    <WrapPanel x:Name="FocusQuickSitesWrap"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="BLOCKED APPS" FontSize="10" FontWeight="Bold" Foreground="#62FFFFFF" Margin="2,0,0,8"/>
+                            <Border CornerRadius="13" Background="#0BFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" Padding="14,12">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="6"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border x:Name="FocusAppInputBox" Grid.Column="0" CornerRadius="8" Background="#16FFFFFF" BorderBrush="#24FFFFFF" BorderThickness="1" Padding="9,5">
+                                            <Grid>
+                                                <TextBox x:Name="FocusAppInput" Background="Transparent" BorderThickness="0" Foreground="#FFFFFFFF" CaretBrush="#FFFFFFFF" FontSize="11.5"
+                                                         GotKeyboardFocus="FocusAppInput_GotFocus" TextChanged="FocusAppInput_TextChanged" KeyDown="FocusAppInput_KeyDown"/>
+                                                <TextBlock x:Name="FocusAppPlaceholder" Text="Search installed apps (Discord, WhatsApp, Steam…)" FontSize="11" Foreground="#66FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                            </Grid>
+                                        </Border>
+                                        <Popup x:Name="FocusAppPopup" PlacementTarget="{Binding ElementName=FocusAppInputBox}" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" StaysOpen="False">
+                                            <Border Width="340" MaxHeight="210" CornerRadius="10" Background="#15171F" BorderBrush="#30FFFFFF" BorderThickness="1" Padding="4">
+                                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                    <StackPanel x:Name="FocusAppSuggestStack"/>
+                                                </ScrollViewer>
+                                            </Border>
+                                        </Popup>
+                                        <Button Grid.Column="2" Style="{StaticResource PillBtn}" Background="#BF5AF2" Padding="12,5" Click="FocusAddApp_Click">
+                                            <TextBlock Text="Block App" FontSize="10.5" Foreground="#FFFFFFFF"/>
+                                        </Button>
+                                        <Button Grid.Column="4" Style="{StaticResource PillBtn}" Background="#18FFFFFF" Padding="10,5" Click="FocusBrowseApp_Click">
+                                            <TextBlock Text="+ Browse .exe" FontSize="10.5" Foreground="#F0FFFFFF"/>
+                                        </Button>
+                                    </Grid>
+                                    <WrapPanel x:Name="FocusBlockedAppsWrap" Margin="0,0,0,8"/>
+                                    <Grid Margin="0,2,0,6">
+                                        <TextBlock Text="RUNNING APPS (CLICK TO BLOCK)" FontSize="9.5" FontWeight="Bold" Foreground="#58FFFFFF" VerticalAlignment="Center"/>
+                                        <Button Style="{StaticResource PillBtn}" HorizontalAlignment="Right" Background="#16FFFFFF" Padding="8,2.5" Click="RefreshRunningApps_Click">
+                                            <TextBlock Text="Refresh" FontSize="9.5" Foreground="#C8FFFFFF"/>
+                                        </Button>
+                                    </Grid>
+                                    <WrapPanel x:Name="FocusRunningAppsWrap"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

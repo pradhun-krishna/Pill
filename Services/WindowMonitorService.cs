@@ -22,8 +22,10 @@ public sealed class WindowMonitorService : IDisposable
     private IntPtr _hookLoc;
     private bool _shouldSlim;
     private bool _isTrueFullscreen;
+    private string? _fgProcessName;
 
-    public event Action<bool, bool>? SlimStateChanged;
+    public event Action<bool, bool, string?>? SlimStateChanged;
+    public event Action? ForegroundWindowChanged;
 
     private static readonly HashSet<string> OverlayClasses = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -93,6 +95,7 @@ public sealed class WindowMonitorService : IDisposable
         IntPtr hWinEventHook, uint eventType, IntPtr hwnd,
         int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
     {
+        _dispatcher.BeginInvoke(() => ForegroundWindowChanged?.Invoke());
         Evaluate();
     }
 
@@ -121,25 +124,17 @@ public sealed class WindowMonitorService : IDisposable
         // Desktop -> show full collapsed notch bar.
         if (DesktopClasses.Contains(cls))
         {
-            SetSlim(false, false);
+            SetSlim(false, false, null);
             return;
         }
 
-        // Check system overlay exes (Start, Search, Lock screen).
-        try
-        {
-            NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
-            if (pid != 0)
-            {
-                using var proc = Process.GetProcessById((int)pid);
-                if (OverlayExes.Contains(proc.ProcessName)) return;
-            }
-        }
-        catch { }
+        // Check system overlay exes (Start, Search, Lock screen) and capture active process name.
+        string? procName = FocusBlockerService.ResolveEffectiveProcessName(hwnd);
+        if (!string.IsNullOrEmpty(procName) && OverlayExes.Contains(procName)) return;
 
         if (NativeMethods.IsIconic(hwnd))
         {
-            SetSlim(false, false);
+            SetSlim(false, false, procName);
             return;
         }
 
@@ -157,25 +152,31 @@ public sealed class WindowMonitorService : IDisposable
 
         if (NativeMethods.GetWindowRect(hwnd, out var rect))
         {
-            if (!zoomed)
-            {
-                fullscreen = rect.Left <= mi.rcMonitor.Left + 2
-                          && rect.Top <= mi.rcMonitor.Top + 2
-                          && rect.Right >= mi.rcMonitor.Right - 2
-                          && rect.Bottom >= mi.rcMonitor.Bottom - 2;
-            }
+            bool coversMonitor = rect.Left <= mi.rcMonitor.Left + 4
+                              && rect.Top <= mi.rcMonitor.Top + 4
+                              && rect.Right >= mi.rcMonitor.Right - 4
+                              && rect.Bottom >= mi.rcMonitor.Bottom - 4;
+            bool hasTaskbarSpace = (mi.rcMonitor.Bottom - mi.rcWork.Bottom) > 4
+                                || (mi.rcMonitor.Top - mi.rcWork.Top) > 4
+                                || (mi.rcMonitor.Left - mi.rcWork.Left) > 4
+                                || (mi.rcMonitor.Right - mi.rcWork.Right) > 4;
+
+            fullscreen = coversMonitor && (!zoomed || hasTaskbarSpace);
             touchesTop = zoomed || fullscreen || (rect.Top <= mi.rcWork.Top + 12 && (rect.Right - rect.Left) > 320);
         }
 
-        SetSlim(fullscreen || zoomed || touchesTop, fullscreen);
+        SetSlim(fullscreen || zoomed || touchesTop, fullscreen, procName);
     }
 
-    private void SetSlim(bool slim, bool trueFullscreen)
+    private void SetSlim(bool slim, bool trueFullscreen, string? fgProcessName)
     {
-        if (slim == _shouldSlim && trueFullscreen == _isTrueFullscreen) return;
+        if (slim == _shouldSlim && trueFullscreen == _isTrueFullscreen &&
+            string.Equals(fgProcessName, _fgProcessName, StringComparison.OrdinalIgnoreCase))
+            return;
         _shouldSlim = slim;
         _isTrueFullscreen = trueFullscreen;
-        _dispatcher.BeginInvoke(() => SlimStateChanged?.Invoke(slim, trueFullscreen));
+        _fgProcessName = fgProcessName;
+        _dispatcher.BeginInvoke(() => SlimStateChanged?.Invoke(slim, trueFullscreen, fgProcessName));
     }
 
     public void Dispose()
